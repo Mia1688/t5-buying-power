@@ -52,6 +52,9 @@ button.pri{background:var(--ink);color:var(--bg)}
 .holrow input{width:100%;margin-top:4px}
 .syncbox textarea{width:100%;min-height:80px;font:13px/1.4 ui-monospace,Consolas,monospace;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:6px;padding:8px;margin-top:8px;overflow-wrap:anywhere}
 .syncmsg{font-size:14px;font-weight:600;margin-top:6px}
+.bkup{display:inline-flex;align-items:center;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;font-weight:600;cursor:pointer}
+#trashList button{min-height:34px;padding:2px 10px;font-size:14px;margin:4px 6px 0 0}
+#feeTip{color:var(--ink);font-weight:600}
 .cc td small{display:block;font-size:12px;font-weight:600;color:#555}
 .cc td.on{background:#00a86b;color:#fff}
 .cc td.on.neg{background:#c8102e}
@@ -89,7 +92,7 @@ button.pri{background:var(--ink);color:var(--bg)}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 .ask{background:var(--pink);border-radius:8px;padding:10px 14px;margin-top:12px}
 .ask input{margin:0 8px}
-.ltab{border-collapse:collapse;font-size:13px;width:100%;min-width:760px}
+.ltab{border-collapse:collapse;font-size:13px;width:100%;min-width:840px}
 .ltab th{font-weight:600;color:var(--mute);text-align:right;padding:6px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
 .ltab th:nth-child(-n+2),.ltab td:nth-child(-n+2),.ltab td:last-child,.ltab th:last-child{text-align:left}
 .ltab td{padding:6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -147,7 +150,7 @@ body.shot .exit{display:block;text-align:center;margin-top:14px}
       </div>
       <div class="f"><label for="xg">興櫃（C）</label><small>要付填負數、會收填正數</small><input id="xg" inputmode="numeric" placeholder="0"></div>
       <div class="f"><label for="self">自付款（D）</label><small>從券商系統抄，客戶要付填負數</small><input id="self" inputmode="numeric" placeholder="0"></div>
-      <div class="f"><label for="t5">T5（E）</label><small>從券商系統抄借款金額；沒用 T5 請留空</small><input id="t5" inputmode="numeric" placeholder="沒有"></div>
+      <div class="f"><label for="t5">T5（E）</label><small>從券商系統抄借款金額；沒用 T5 請留空<br><b id="feeTip"></b></small><input id="t5" inputmode="numeric" placeholder="沒有"></div>
       <div class="f"><label for="stuck">卡住的錢（F）</label><small>當天的金額（和 Excel 的 F 欄一樣）；同一個 T5 循環會自動累加到 M</small><input id="stuck" inputmode="numeric" placeholder="0"></div>
       <div class="f"><label for="dbank">當日銀行餘額</label><small>今天會自動帶入；補登過去日子才需要填</small><input id="dbank" inputmode="numeric" placeholder="用今天的"></div>
       <div class="f" style="border-bottom:0"><label for="memo">備註</label><small>只有自己看得到</small><input id="memo" style="text-align:left" placeholder="例：2344券"></div>
@@ -162,6 +165,9 @@ body.shot .exit{display:block;text-align:center;margin-top:14px}
       <div class="scroll"><table class="ltab" id="ltab"></table></div>
       <div class="note">以上為內部紀錄，不會出現在客戶卡片。T5 借款手續費以萬分之一計。</div>
       <div class="holrow"><label for="hol" style="font-weight:700">休市日（交割日 T+2 會跳過週末和這些日期）</label><input id="hol" placeholder="2027-01-01, 2027-02-05"></div>
+      <div class="holrow" id="trash"><b>已刪除（可復原）</b><div id="trashList" class="note" style="margin-top:4px"></div></div>
+      <div class="holrow" id="bkbox"><b>備份</b><div class="note" style="margin-top:2px" id="bknote">資料每次修改都會自動存檔；也可以下載一份備份檔自己保存。還原只會「合併」，不會刪掉現有資料。</div>
+        <div class="bar" style="margin-top:8px"><button class="ghost" id="bkdl">下載備份檔</button><label class="ghost bkup" for="bkfile">從備份檔還原</label><input type="file" id="bkfile" accept=".json,application/json" hidden></div><div class="syncmsg" id="bkmsg"></div></div>
       <div class="holrow" id="ghbox"><b>GitHub 自動同步</b><div class="note" style="margin-top:2px">電腦 exe 和手機網頁都連到同一個私人 repo，就會自動同步（約 20 秒內）。金鑰只存在這台裝置。</div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;margin-top:8px"><input id="ghrepo" aria-label="資料 repo" placeholder="Mia1688/t5-data"><input id="ghtok" type="password" autocomplete="off" aria-label="GitHub 存取金鑰"></div>
         <div class="bar" style="margin-top:8px"><button class="pri" id="ghon">連線並同步</button><button class="ghost" id="ghoff">中斷同步</button></div><div class="syncmsg" id="ghmsg"></div></div>
@@ -191,7 +197,7 @@ const addBiz=(s,n)=>{const d=parse(s),step=n<0?-1:1;let k=0;while(k<Math.abs(n))
 const shift=addBiz;
 const TODAY=iso(new Date());
 // 版本號：改公式或功能時遞增，build.sh 會同步寫入 VERSION 檔
-const VER='2.0.0',VERDATE='2026-12-07';
+const VER='2.1.0',VERDATE='2026-12-07';
 {const v=document.getElementById('ver');v.textContent='版本 v'+VER+'（'+VERDATE+'）'}
 // exe 與手機網頁：檢查 GitHub 上是否有新版本
 if(!(window.claude&&window.claude.use)||location.protocol==='http:'){
@@ -228,7 +234,8 @@ function norm(c){
   ['bal','due','stuck','buy','sell','sub','updatedAt'].forEach(k=>delete c[k]);
   return c;
 }
-const live=()=>clients.filter(c=>!c.deletedAt);
+const isDel=c=>(c.deletedAt||0)>(c.restoredAt||0);
+const live=()=>clients.filter(c=>!isDel(c));
 function C(){return live().find(c=>c.id===cur)||live()[0]}
 function rec(c,d){const r=c.days[d];return r&&!r.del?r:null}
 
@@ -244,7 +251,9 @@ function rowsOf(c){
     const C=N(r.xg),D=N(r.self),E=N(r.t5),Fn=N(r.stuck),t5=E>0;
     const ended=!t5&&(r.stuck===''||r.stuck==null);
     const Fc=ended?0:acc+Fn;acc=Fc;
-    out.push({d,r,C,D,E,Fn,Fc,t5,ended,H:C+D,I:C+D+Fn});
+    // T5 手續費：借款金額的萬分之一（四捨五入），已含在自付款 D 裡；算在 T5 那一天，T+2 交割
+    const fee=t5?Math.round(E*0.0001):0;
+    out.push({d,r,C,D,E,Fn,Fc,t5,ended,fee,H:C+D,I:C+D+Fn});
   }
   return out;
 }
@@ -311,6 +320,7 @@ function calc(){
   $('sT5').textContent='L ＝ 銀行餘額 ＋ H（前一交易日）';
   $('sNo').textContent='M ＝ 銀行餘額 ＋ I（前一交易日）＋ 循環中更早的 F';
   const lines=[
+    ...(me&&me.t5?[['這一列：T5 手續費（萬分之一，已含在 D）',me.fee],['這一列：自付款不含手續費 ＝ D ＋ 手續費',me.D+me.fee]]:[]),
     ['這一列：H ＝ C ＋ D',me?me.H:0],['這一列：I ＝ C ＋ D ＋ F',me?me.I:0],
     ['這一列：T5 循環卡住的錢累計',me?me.Fc:0],
     [p?`前一交易日 ${md(p.d)}：H`:'沒有前一交易日的紀錄',p?p.H:0,1],
@@ -322,9 +332,11 @@ function calc(){
   list.sort((a,b)=>a.d<b.d?-1:1);
   const show=list.slice(-15);
   const td=(v,cls='')=>`<td class="${cls}${v<0?' n':''}">${fmt(v)}</td>`;
-  $('ltab').innerHTML='<thead><tr><th>交易日</th><th>交割日</th><th>興櫃</th><th>自付款</th><th>T5</th><th>卡住的錢</th><th>H 有T5可用</th><th>I 沒T5可用</th><th>L 有T5可買進</th><th>M 沒T5可買進</th><th>備註</th></tr></thead><tbody>'+
-    show.map(y=>{const b=buyOn(c,rows,y.d);return `<tr data-d="${y.d}" class="${y.d===day?'cur':''}"><td>${md(y.d)}</td><td>${md(addBiz(y.d,2))}</td>${td(y.C)}${td(y.D)}<td>${y.t5?fmt(y.E):'X'}</td><td class="${y.Fn<0?'n':''}">${y.r.stuck===''||y.r.stuck==null?'':fmt(y.Fn)}</td>${td(y.H)}${td(y.I)}${td(b.L,b.useT5?'on':'')}${td(b.M,b.useT5?'':'on')}<td></td></tr>`}).join('')+'</tbody>';
+  $('ltab').innerHTML='<thead><tr><th>交易日</th><th>交割日</th><th>興櫃</th><th>自付款</th><th>T5</th><th>T5手續費</th><th>卡住的錢</th><th>H 有T5可用</th><th>I 沒T5可用</th><th>L 有T5可買進</th><th>M 沒T5可買進</th><th>備註</th></tr></thead><tbody>'+
+    show.map(y=>{const b=buyOn(c,rows,y.d);return `<tr data-d="${y.d}" class="${y.d===day?'cur':''}"><td>${md(y.d)}</td><td>${md(addBiz(y.d,2))}</td>${td(y.C)}${td(y.D)}<td>${y.t5?fmt(y.E):'X'}</td><td>${y.t5?fmt(y.fee):''}</td><td class="${y.Fn<0?'n':''}">${y.r.stuck===''||y.r.stuck==null?'':fmt(y.Fn)}</td>${td(y.H)}${td(y.I)}${td(b.L,b.useT5?'on':'')}${td(b.M,b.useT5?'':'on')}<td></td></tr>`}).join('')+'</tbody>';
   [...$('ltab').querySelectorAll('tbody tr')].forEach((tr,i)=>{tr.lastElementChild.textContent=show[i].r.memo||''});
+  {const E=N((rec(c,day)||{}).t5);$('feeTip').textContent=E>0?`T5 手續費 ${fmt(Math.round(E*0.0001))}（算在 ${md(day)}，${md(addBiz(day,2))} 交割）`:''}
+  trash();
   card();
 }
 function render(){renderList();fillForm();calc()}
@@ -341,6 +353,7 @@ function persist(c){
       if(col){for(const id of ids){const x=clients.find(y=>y.id===id);if(x){const {id:_i,...b}=JSON.parse(JSON.stringify(x));await col.doc(id).set(b)}}$('sync').textContent='已同步（電腦、手機共用）'}
       else if(API){await saveApi();$('sync').textContent=LOCALMSG}
       else{localStorage.setItem(LK,JSON.stringify(clients));$('sync').textContent=LOCALMSG}
+      snapshot();
     }catch(e){$('sync').textContent='儲存失敗（'+(e&&e.code||'error')+'），請稍後再試'}
     inflight--;
     // 還有新的修改等著存時，不要讓雲端舊資料蓋回來
@@ -359,6 +372,10 @@ TF.forEach(k=>{
     if(k==='bal'){const b=c.days[TODAY]&&!c.days[TODAY].del?c.days[TODAY]:{};c.days={...c.days,[TODAY]:{...b,dbank:v,updatedAt:now}}}
     calc();persist(c)});
 });
+const ORDER=['bal','short','sub','xg','self','t5','stuck','dbank','memo'];
+ORDER.forEach((k,i)=>{const el=$(k);el.setAttribute('enterkeyhint',i<ORDER.length-1?'next':'done');
+  el.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();
+    const nx=ORDER[i+1];if(nx){$(nx).focus();$(nx).select()}else el.blur()})});
 [...DF,...TF].filter(k=>k!=='memo').forEach(k=>$(k).addEventListener('blur',e=>{if(e.target.value!=='')e.target.value=fmt(N(e.target.value))}));
 const go=d=>{if(d){day=d;fillForm();calc()}};
 $('day').onchange=e=>go(e.target.value);
@@ -383,9 +400,9 @@ function ask(kind){
     box.append('客戶名稱（會顯示在客戶卡片上）');const i=document.createElement('input');i.value=c.name;box.appendChild(i);
     btn('確定',()=>{c.name=i.value.trim()||c.name;c.nameAt=Date.now();persist(c);box.hidden=true;render()});i.focus();i.select();
   }else if(kind==='delete'){
-    box.append(`確定刪除「${c.name}」及所有紀錄？ `);btn('刪除',()=>{box.hidden=true;c.deletedAt=Date.now();persist(c);if(!live().length){const n=newClient('客戶 1');clients.push(n);persist(n)}cur=live()[0].id;saveCur();render()});
+    box.append(`確定刪除「${c.name}」？（資料會保留，可在下方「已刪除」復原） `);btn('刪除',()=>{box.hidden=true;c.deletedAt=Date.now();persist(c);if(!live().length){const n=newClient('客戶 1');clients.push(n);persist(n)}cur=live()[0].id;saveCur();render()});
   }else{
-    box.append(`刪除「${c.name}」${md(day)} 的紀錄？ `);btn('刪除',()=>{c.days={...c.days,[day]:{del:1,updatedAt:Date.now()}};persist(c);box.hidden=true;render()});
+    box.append(`刪除「${c.name}」${md(day)} 的紀錄？（可在下方「已刪除」復原） `);btn('刪除',()=>{c.days={...c.days,[day]:{...(c.days[day]||{}),del:1,updatedAt:Date.now()}};persist(c);box.hidden=true;render()});
   }
   btn('取消',()=>{box.hidden=true},1);
 }
@@ -408,6 +425,7 @@ function mergeIn(d){
     if(!lc){clients.push(ic);n++;return}
     if((ic.nameAt||0)>(lc.nameAt||0)){lc.name=ic.name;lc.nameAt=ic.nameAt;n++}
     if((ic.deletedAt||0)>(lc.deletedAt||0)){lc.deletedAt=ic.deletedAt;n++}
+    if((ic.restoredAt||0)>(lc.restoredAt||0)){lc.restoredAt=ic.restoredAt;n++}
     if((ic.top.updatedAt||0)>(lc.top.updatedAt||0)){lc.top={...ic.top};n++}
     Object.entries(ic.days).forEach(([dd,r])=>{const l=lc.days[dd];if(!l||(r.updatedAt||0)>(l.updatedAt||0)){lc.days={...lc.days,[dd]:{...r}};n++}});
   });
@@ -486,6 +504,42 @@ $('ghon').onclick=async()=>{
 };
 $('ghoff').onclick=()=>{gh=null;try{localStorage.removeItem(GK)}catch(e){}ghUI();$('ghmsg').textContent='已中斷 GitHub 同步（資料仍留在這台裝置）'};
 ghUI();
+
+// ---- 已刪除（可復原）----
+function trash(){
+  const box=$('trashList');box.innerHTML='';
+  const c=C();
+  const days=Object.keys(c.days).filter(d=>c.days[d].del&&F.some(k=>c.days[d][k]!==''&&c.days[d][k]!=null)).sort().reverse();
+  const gone=clients.filter(isDel);
+  if(!days.length&&!gone.length){box.textContent='沒有已刪除的資料';return}
+  days.forEach(d=>{const b=document.createElement('button');b.className='ghost';b.textContent='復原 '+md(d);
+    b.onclick=()=>{c.days={...c.days,[d]:{...c.days[d],del:0,updatedAt:Date.now()}};persist(c);day=d;render()};box.appendChild(b)});
+  gone.forEach(x=>{const b=document.createElement('button');b.className='ghost';b.textContent='復原客戶 '+(x.name||'');
+    b.onclick=()=>{x.restoredAt=Date.now();persist(x);cur=x.id;saveCur();render()};box.appendChild(b)});
+}
+// ---- 備份檔 ----
+const inViewer=!!(window.claude&&window.claude.use)&&location.protocol!=='http:';
+if(inViewer){$('bkdl').hidden=true;document.querySelector('.bkup').hidden=true;$('bknote').textContent='這個頁面的資料存在 Claude 雲端；要下載備份檔請用 exe 或手機網頁。'}
+$('bkdl').onclick=()=>{
+  try{const blob=new Blob([JSON.stringify(stateObj(),null,1)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='T5-backup-'+TODAY+'.json';document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$('bkmsg').textContent='已下載備份檔'}
+  catch(e){$('bkmsg').textContent='下載失敗'}
+};
+$('bkfile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.clients))throw 0;
+    const n=mergeIn(d);dropEmpties(new Set(d.clients.map(c=>c.id)));await saveAllNow();ghRev++;if(gh)ghSync();
+    $('bkmsg').textContent=`還原完成：合併了 ${n} 筆`;render()}
+  catch(x){$('bkmsg').textContent='檔案不是正確的備份檔'}
+  e.target.value='';
+};
+// 手機網頁：每天在這台裝置自動留一份快照（保留 14 天）
+function snapshot(){
+  if(API||inViewer)return;
+  try{const k='bp-t5-snap-'+TODAY;localStorage.setItem(k,JSON.stringify(stateObj()));
+    Object.keys(localStorage).filter(x=>x.startsWith('bp-t5-snap-')).sort().slice(0,-14).forEach(x=>localStorage.removeItem(x))}catch(e){}
+}
 
 // ---- 同步碼 ----
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -80,6 +81,7 @@ func main() {
 			}
 			if old, err := os.ReadFile(p); err == nil && !bytes.Equal(old, b) {
 				_ = os.WriteFile(p+".bak", old, 0644)
+				dailyBackup(old)
 			}
 			tmp := p + ".tmp"
 			if err := os.WriteFile(tmp, b, 0644); err != nil {
@@ -102,4 +104,23 @@ func main() {
 	fmt.Println("使用期間請保持這個視窗開著；關閉視窗即結束程式。")
 	go func() { time.Sleep(300 * time.Millisecond); openBrowser(url) }()
 	_ = http.Serve(ln, nil)
+}
+
+// 每天第一次存檔前，把前一份資料留在 t5-backups 資料夾（保留 60 天）
+func dailyBackup(old []byte) {
+	dir := filepath.Join(filepath.Dir(dataPath()), "t5-backups")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return
+	}
+	f := filepath.Join(dir, "t5data-"+time.Now().Format("2006-01-02")+".json")
+	if _, err := os.Stat(f); err == nil {
+		return
+	}
+	_ = os.WriteFile(f, old, 0644)
+	files, _ := filepath.Glob(filepath.Join(dir, "t5data-*.json"))
+	sort.Strings(files)
+	for len(files) > 60 {
+		_ = os.Remove(files[0])
+		files = files[1:]
+	}
 }
