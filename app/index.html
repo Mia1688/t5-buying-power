@@ -51,25 +51,21 @@ button.pri{background:var(--ink);color:var(--bg)}
 .cc td.dt{text-align:left;font-size:15px;font-weight:700;padding:9px 4px 9px 0;white-space:nowrap;border-radius:0}
 .cc td small.wd{display:inline;font-size:.75em;color:inherit;margin-left:2px}
 .cc td.num small{display:block;font-size:12px;font-weight:600;color:inherit;opacity:.85}
-.cc td.num{padding-left:2px;padding-right:0}
-.cc td .v{display:inline-block;padding:7px 6px;border-radius:8px;line-height:1.25}
-.cc td.on .v{background:#ffc300;color:#1a1400}
-.cc td.on.neg .v{background:#c8102e;color:#fff}
+.cc td.on{background:#ffc300;color:#1a1400}
+.cc td.on.neg{background:#c8102e;color:#fff}
 .cc td.off{color:#8a8a8a;font-weight:600}
 .cc tr.past td{color:#b4b4b4;font-weight:600;font-size:16px;padding-top:4px;padding-bottom:4px;background:none}
 .cc tr.past td small{color:#c4c4c4}
-.cc tr.now td,.cc tr.fc td{font-size:20px;padding-top:6px;padding-bottom:6px}
+.cc tr.now td,.cc tr.fc td{font-size:21px;padding-top:6px;padding-bottom:6px}
 .cc tr.now td.dt,.cc tr.fc td.dt{font-size:15px;font-weight:800;color:#0a0a0a}
-.cc td.dt .dl{display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.15}
+.cc td.dt .dl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
 .cc tr.now td.dt .dl{font-size:21px}
 .cc tr.fc td.dt .dl{font-size:19px}
 .cc td.dt i{display:inline-block;font-style:normal;font-size:15px;line-height:1.8;font-weight:400;letter-spacing:.05em;padding:0;width:calc(4em + 20px);text-align:center;flex:none;border-radius:5px;background:#ffc300;color:#1a1400}
 .cc tr.fc td.dt i{background:#fff;color:#0a0a0a;box-shadow:inset 0 0 0 1.5px #e6a800}
-.cc tr.fc td.on .v{background:#fff6d1;color:#0a0a0a;box-shadow:inset 0 0 0 2px #e6a800}
-.cc tr.fc td.on.neg .v{background:#fdecee;color:#c8102e;box-shadow:inset 0 0 0 2px #c8102e}
-.cc .d2{display:none}
-.cc .st{display:block;font-size:13px;margin-top:2px;font-weight:600;color:#888}
-.cc tr.past .st{color:#c4c4c4}
+.cc tr.fc td.on{background:#fff6d1;color:#0a0a0a;box-shadow:inset 0 0 0 2px #e6a800}
+.cc tr.fc td.on.neg{background:#fdecee;color:#c8102e;box-shadow:inset 0 0 0 2px #c8102e}
+.cc .st{display:none}
 .cc .leg{display:flex;align-items:center;gap:8px;font-size:14px;color:#555;margin-top:6px}
 .cc .leg i{width:14px;height:14px;border-radius:3px;background:#ffc300;display:inline-block;flex:none}
 .cc .foot{font-size:13px;color:#777;margin-top:10px;border-top:1px solid #eee;padding-top:8px}
@@ -88,18 +84,15 @@ button.pri{background:var(--ink);color:var(--bg)}
 .cc td{padding:5px 3px}
 .cc td.dt{padding-right:2px}
 .cc tr.past td{font-size:14px}
-.cc tr.now td,.cc tr.fc td{font-size:18px;padding:6px 2px}
+.cc tr.now td,.cc tr.fc td{font-size:18px;padding:6px 4px}
 .cc tr.now td.dt,.cc tr.fc td.dt{font-size:12px}
 .cc tr.now td.dt .dl{font-size:17px}
 .cc tr.fc td.dt .dl{font-size:17px}
 .cc td.dt .dl{flex-direction:column;align-items:flex-start;gap:3px;line-height:1.15}
-.cc td .v{padding:6px 5px}
 .cc td.dt i{font-size:13px;width:calc(4em + 10px);letter-spacing:0;line-height:1.85}
 }
 .cc.tight td.dt .dl{flex-wrap:wrap}
 .cc.tight tr.now td,.cc.tight tr.fc td{font-size:15px}
-.cc.tight td .v{padding:3px 4px}
-.cc.tight tr.past td{font-size:12px}
 .holrow{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 .holrow input{width:100%;margin-top:4px}
 .syncbox textarea{width:100%;min-height:80px;font:13px/1.4 ui-monospace,Consolas,monospace;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:6px;padding:8px;margin-top:8px;overflow-wrap:anywhere}
@@ -250,7 +243,7 @@ const addBiz=(s,n)=>{const d=parse(s),step=n<0?-1:1;let k=0;while(k<Math.abs(n))
 const shift=addBiz;
 const TODAY=iso(new Date());
 // 版本號：改公式或功能時遞增，build.sh 會同步寫入 VERSION 檔
-const VER='2.3.5',VERDATE='2026-12-07';
+const VER='2.3.6',VERDATE='2026-12-07';
 {const v=document.getElementById('ver');v.textContent='版本 v'+VER+'（'+VERDATE+'）'}
 // exe 與手機網頁：檢查 GitHub 上是否有新版本
 if(!(window.claude&&window.claude.use)||location.protocol==='http:'){
@@ -347,7 +340,7 @@ function card(){
   let html='<table><thead><tr><th class="dt">交易日</th><th class="dt d2">交割日</th><th><span class="hk">有 T5</span>當日可買進</th><th><span class="hk">沒 T5</span>當日可買進</th></tr></thead><tbody>';
   rows.forEach(x=>{
     const k=x.d>base?'fc':x.d===base?'now':'past';
-    const cell=(v,on)=>{on=on&&k!=='past';return `<td class="num ${on?'on':'off'}${on&&v<0?' neg':''}"><span class="v">${v<0?'<small>需補</small>'+cm(fmt(-v)):cm(fmt(v))}</span></td>`};
+    const cell=(v,on)=>{on=on&&k!=='past';return `<td class="num ${on?'on':'off'}${on&&v<0?' neg':''}">${v<0?'<small>需補</small>'+cm(fmt(-v)):cm(fmt(v))}</td>`};
     const tag=k==='fc'?'<i>明日預估</i>':k==='now'?`<i>${x.d===TODAY?'今日':'最近交易日'}</i>`:'';
     html+=`<tr class="${k}"><td class="dt"><div class="dl">${tag}<span>${mds(x.d)}</span></div><span class="st">交割 ${mds(addBiz(x.d,2))}</span></td><td class="dt d2">${mds(addBiz(x.d,2))}</td>${cell(x.L,x.useT5)}${cell(x.M,!x.useT5)}</tr>`;
   });
@@ -356,7 +349,7 @@ function card(){
   fitCard();
 }
 function fitCard(){const box=$('cc'),t=box.querySelector('table');box.classList.remove('tight');if(!t||!box.offsetWidth)return;
-  if(t.getBoundingClientRect().right>box.getBoundingClientRect().right-parseFloat(getComputedStyle(box).paddingRight)+4)box.classList.add('tight')}
+  if(t.getBoundingClientRect().right>box.getBoundingClientRect().right-6)box.classList.add('tight')}
 addEventListener('resize',fitCard);
 
 function renderList(){
