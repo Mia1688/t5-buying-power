@@ -42,10 +42,31 @@ func main() {
 
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
-		// 程式已經在執行，直接開瀏覽器
-		openBrowser(url)
-		return
+		// 已經有一個在執行：同版本就直接開瀏覽器；不同版本就請舊的關掉，由新版接手
+		ln = takeOver(url)
+		if ln == nil {
+			return
+		}
 	}
+
+	http.HandleFunc("/api/version", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Write([]byte(version))
+	})
+	http.HandleFunc("/api/quit", func(w http.ResponseWriter, r *http.Request) {
+		// 只接受本機新版程式的請求（瀏覽器網頁無法送出這個標頭）
+		if r.Method != http.MethodPost || r.Header.Get("X-T5-Quit") != "1" || r.Header.Get("Origin") != "" {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		w.Write([]byte("bye"))
+		go func() {
+			mu.Lock() // 等正在寫入的資料寫完
+			fmt.Println("新版已啟動，這個視窗會自動關閉")
+			time.Sleep(300 * time.Millisecond)
+			os.Exit(0)
+		}()
+	})
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
@@ -123,4 +144,42 @@ func dailyBackup(old []byte) {
 		_ = os.Remove(files[0])
 		files = files[1:]
 	}
+}
+
+func takeOver(url string) net.Listener {
+	c := &http.Client{Timeout: 2 * time.Second}
+	resp, err := c.Get(url + "api/version")
+	running := ""
+	if err == nil {
+		b, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode == 200 {
+			running = strings.TrimSpace(string(b))
+		}
+	}
+	if running == version {
+		openBrowser(url)
+		return nil
+	}
+	if running == "" {
+		fmt.Println("偵測到舊版程式還在執行，請先關掉舊的黑色視窗，再重新打開這個程式。")
+		fmt.Println("（這個視窗 15 秒後自動關閉）")
+		time.Sleep(15 * time.Second)
+		return nil
+	}
+	fmt.Println("正在關閉舊版 v" + running + "，改用 v" + version + " …")
+	req, _ := http.NewRequest(http.MethodPost, url+"api/quit", nil)
+	req.Header.Set("X-T5-Quit", "1")
+	if r, err := c.Do(req); err == nil {
+		r.Body.Close()
+	}
+	for i := 0; i < 30; i++ {
+		time.Sleep(200 * time.Millisecond)
+		if ln, err := net.Listen("tcp", addr); err == nil {
+			return ln
+		}
+	}
+	fmt.Println("舊版沒有關閉，請手動關掉舊的黑色視窗後再打開。")
+	time.Sleep(10 * time.Second)
+	return nil
 }
