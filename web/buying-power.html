@@ -45,10 +45,10 @@ button.pri{background:var(--ink);color:var(--bg)}
 .cc .kv div{font-size:14px;color:#555;line-height:1.3;min-width:0}
 .cc .kv b{display:block;font-size:18px;color:#0a0a0a;margin-top:2px}
 .cc .kv div:first-child b{font-size:24px}
-.cc table{width:100%;border-collapse:separate;border-spacing:0 6px;margin-top:12px}
-.cc th{font-size:15px;color:#555;font-weight:600;text-align:right;padding:0 8px;line-height:1.15;vertical-align:bottom}
-.cc th .hk{display:block;color:#333;font-weight:400;white-space:nowrap;font-size:2.1em;line-height:1.1;margin-bottom:1px}
-.cc th.dt{text-align:left;padding:0 4px 0 0}
+.cc table{width:100%;border-collapse:separate;border-spacing:0 6px;margin-top:14px}
+.cc th{font-size:15px;color:#0a0a0a;font-weight:800;text-align:right;padding:0 8px 8px;line-height:1.2;vertical-align:bottom;border-bottom:2px solid #0a0a0a}
+.cc th .hk{display:block;color:#0a0a0a;font-weight:800;white-space:nowrap;font-size:2.06em;line-height:1.1;margin-bottom:2px;letter-spacing:-.01em}
+.cc th.dt{text-align:left;padding:0 4px 8px 0}
 .cc td{padding:9px 7px;text-align:right;font-size:18px;font-weight:800;border-radius:8px}
 .cc td.dt{text-align:left;font-size:15px;font-weight:700;padding:9px 4px 9px 0;white-space:nowrap;border-radius:0}
 .cc td small.wd{display:inline;font-size:.75em;color:inherit;margin-left:2px}
@@ -64,8 +64,8 @@ button.pri{background:var(--ink);color:var(--bg)}
 .cc tr.now td.dt .dl{font-size:21px}
 .cc tr.fc td.dt .dl{font-size:19px}
 .cc td.dt i{display:inline-block;font-style:normal;font-size:14px;line-height:1.5;font-weight:800;padding:0 7px;border-radius:5px;background:#ffc300;color:#1a1400}
-.cc tr.fc td.dt i{background:#fff;color:#7a5800;box-shadow:inset 0 0 0 1.5px #e6a800}
-.cc tr.fc td.on{background:#fff6d1;color:#5c4200;box-shadow:inset 0 0 0 2px #e6a800}
+.cc tr.fc td.dt i{background:#fff;color:#0a0a0a;box-shadow:inset 0 0 0 1.5px #e6a800}
+.cc tr.fc td.on{background:#fff6d1;color:#0a0a0a;box-shadow:inset 0 0 0 2px #e6a800}
 .cc tr.fc td.on.neg{background:#fdecee;color:#c8102e;box-shadow:inset 0 0 0 2px #c8102e}
 .cc .st{display:none}
 .cc .leg{display:flex;align-items:center;gap:8px;font-size:14px;color:#555;margin-top:6px}
@@ -79,7 +79,7 @@ button.pri{background:var(--ink);color:var(--bg)}
 .cc .kv div{font-size:13px}
 .cc .kv b{font-size:16px}
 .cc .kv div:first-child b{font-size:21px}
-.cc th{font-size:13px;padding:0 4px}
+.cc th{font-size:13px;padding:0 4px 7px}
 .cc .d2{display:none}
 .cc .st{display:block;font-size:12px;margin-top:1px;font-weight:600;color:#888}
 .cc tr.past .st{color:#c4c4c4}
@@ -245,7 +245,7 @@ const addBiz=(s,n)=>{const d=parse(s),step=n<0?-1:1;let k=0;while(k<Math.abs(n))
 const shift=addBiz;
 const TODAY=iso(new Date());
 // 版本號：改公式或功能時遞增，build.sh 會同步寫入 VERSION 檔
-const VER='2.3.0',VERDATE='2026-12-07';
+const VER='2.3.1',VERDATE='2026-12-07';
 {const v=document.getElementById('ver');v.textContent='版本 v'+VER+'（'+VERDATE+'）'}
 // exe 與手機網頁：檢查 GitHub 上是否有新版本
 if(!(window.claude&&window.claude.use)||location.protocol==='http:'){
