@@ -15,9 +15,25 @@
 3. 資料存在 exe 旁的 `t5data.json`（每次存檔前備份為 `t5data.json.bak`）。
 4. 第一次執行若出現「Windows 已保護您的電腦」，按「其他資訊」→「仍要執行」。
 
-## 與手機同步
+## 手機網頁
 
-輸入區最下方：「匯出同步碼」→ 用 LINE 傳給自己 → 另一邊貼上按「匯入並合併」。同一天的紀錄以較新的為準；刪除不會同步。
+https://mia1688.github.io/t5-buying-power/ （需在 repo 的 Settings → Pages 開啟：Branch 選 `main`、資料夾選 `/docs`）
+
+## GitHub 自動同步
+
+電腦 exe 和手機網頁都連到同一個**私人** repo（預設 `Mia1688/t5-data`），資料存在其中的 `data.json`，約 20 秒內自動同步；切回頁面時也會立即同步。
+
+1. 建立金鑰：GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token
+   - Repository access：Only select repositories → 選 `t5-data`
+   - Permissions → Repository permissions → **Contents：Read and write**
+2. 在電腦和手機的輸入區下方「GitHub 自動同步」，填 repo 名稱與金鑰，按「連線並同步」。
+3. 金鑰只存在該裝置的瀏覽器；到期後重新產生並再貼一次。
+
+同一天的紀錄以較新的更新時間為準，刪除也會同步。
+
+## 手動同步（不連 GitHub 時）
+
+輸入區最下方：「匯出同步碼」→ 用 LINE 傳給自己 → 另一邊貼上按「匯入並合併」。
 
 ## 計算方式
 
@@ -30,7 +46,8 @@
 
 ## 自行編譯
 
-需要 Go 1.24 以上：`./build.sh`，輸出在 `dist/`；更新版本時把它複製到根目錄的 `T5-buying-power.exe`。
+需要 Go 1.24 以上：`./build.sh`，輸出在 `dist/`，並同時更新 `docs/` 與根目錄的 `T5-buying-power.exe`。
 
-- `web/buying-power.html`：頁面原始檔（手機網頁版與 exe 共用）
+- `web/buying-power.html`：頁面原始檔（手機網頁、exe 共用）
+- `docs/index.html`：GitHub Pages 手機網頁，由 build.sh 產生
 - `app/`：exe 的本機伺服器（127.0.0.1:18765），`app/index.html` 由 build.sh 產生

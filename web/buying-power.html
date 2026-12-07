@@ -149,7 +149,10 @@ body.shot .exit{display:block;text-align:center;margin-top:14px}
       <div class="hist" id="hist"></div>
       <div class="note">以上為內部紀錄，不會出現在客戶卡片。T5 借款手續費以萬分之一計。</div>
       <div class="holrow"><label for="hol" style="font-weight:700">休市日（交割日 T+2 會跳過週末和這些日期）</label><input id="hol" placeholder="2027-01-01, 2027-02-05"></div>
-      <div class="holrow syncbox"><b>電腦與手機互傳資料</b><div class="note" style="margin-top:2px">在一邊按「匯出同步碼」，用 LINE 傳給自己，到另一邊貼上後按「匯入並合併」。同一天的紀錄以較新的更新時間為準。</div>
+      <div class="holrow" id="ghbox"><b>GitHub 自動同步</b><div class="note" style="margin-top:2px">電腦 exe 和手機網頁都連到同一個私人 repo，就會自動同步（約 20 秒內）。金鑰只存在這台裝置。</div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;margin-top:8px"><input id="ghrepo" aria-label="資料 repo" placeholder="Mia1688/t5-data"><input id="ghtok" type="password" autocomplete="off" aria-label="GitHub 存取金鑰"></div>
+        <div class="bar" style="margin-top:8px"><button class="pri" id="ghon">連線並同步</button><button class="ghost" id="ghoff">中斷同步</button></div><div class="syncmsg" id="ghmsg"></div></div>
+      <div class="holrow syncbox"><b>電腦與手機互傳資料（手動）</b><div class="note" style="margin-top:2px">在一邊按「匯出同步碼」，用 LINE 傳給自己，到另一邊貼上後按「匯入並合併」。同一天的紀錄以較新的更新時間為準。</div>
         <div class="bar" style="margin-top:8px"><button class="ghost" id="exp">匯出同步碼（並複製）</button><button class="ghost" id="imp">匯入並合併</button></div>
         <textarea id="code" placeholder="匯出的同步碼會出現在這裡；匯入時把同步碼貼在這裡"></textarea><div class="syncmsg" id="smsg"></div></div>
     </section>
@@ -167,18 +170,18 @@ const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const mds=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}<small class="wd">${'日一二三四五六'[d.getDay()]}</small>`};
 const md=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）`};
-let hol=new Set(),holStr='2027-01-01';
+let hol=new Set(),holStr='2027-01-01',holAt=0;
 const isBiz=d=>d.getDay()!==0&&d.getDay()!==6&&!hol.has(iso(d));
 const addBiz=(s,n)=>{const d=parse(s),step=n<0?-1:1;let k=0;while(k<Math.abs(n)){d.setDate(d.getDate()+step);if(isBiz(d))k++}return iso(d)};
 const shift=addBiz;
 const TODAY=iso(new Date());
 const LK='bp-t5-local',CK='bp-t5-cur',HK='bp-t5-hol';
 function setHol(s){holStr=s||'';hol=new Set(holStr.split(/[,，、\s]+/).filter(Boolean));const el=document.getElementById('hol');if(el&&document.activeElement!==el)el.value=holStr}
-try{const h=localStorage.getItem(HK);if(h!=null)holStr=h}catch(e){}
+try{const h=localStorage.getItem(HK);if(h!=null)holStr=h;holAt=+localStorage.getItem(HK+'-at')||0}catch(e){}
 setHol(holStr);
 let col=null,clients=[],cur=null,day=TODAY,timer=null,pending=false,inflight=0;
 const API=location.protocol==='http:'&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
-const saveApi=()=>fetch('/api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({clients,holidays:holStr})}).then(r=>{if(!r.ok)throw{code:'http '+r.status}});
+const saveApi=()=>fetch('/api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({clients,holidays:holStr,holAt})}).then(r=>{if(!r.ok)throw{code:'http '+r.status}});
 const LOCALMSG=API?'已存檔（本機 t5data.json）':'已存在此瀏覽器（未連線同步）';
 try{cur=localStorage.getItem(CK)}catch(e){}
 
@@ -190,8 +193,9 @@ function norm(c){
   F.forEach(k=>delete c[k]);delete c.updatedAt;
   return c;
 }
-function C(){return clients.find(c=>c.id===cur)||clients[0]}
-function rec(c,d){return c.days[d]||null}
+const live=()=>clients.filter(c=>!c.deletedAt);
+function C(){return live().find(c=>c.id===cur)||live()[0]}
+function rec(c,d){const r=c.days[d];return r&&!r.del?r:null}
 
 function compute(r){
   const bal=N(r.bal),due=N(r.due),stuck=N(r.stuck),buy=N(r.buy),sell=N(r.sell);
@@ -207,7 +211,7 @@ const amt=v=>v<0?'需補 '+fmt(-v):fmt(v);
 function card(){
   const c=C(),box=$('cc');box.innerHTML='';
   const h=document.createElement('h3');h.textContent=(c.name||'客戶')+' 可用資金';box.appendChild(h);
-  const ds=Object.keys(c.days).filter(d=>F.some(k=>c.days[d][k]!==''&&c.days[d][k]!=null)).sort();
+  const ds=Object.keys(c.days).filter(d=>!c.days[d].del&&F.some(k=>c.days[d][k]!==''&&c.days[d][k]!=null)).sort();
   const past=ds.filter(d=>d<=TODAY).slice(-3);
   const fut=ds.find(d=>d>TODAY);
   const rows=past.concat(fut?[fut]:[]);
@@ -232,7 +236,7 @@ function card(){
 
 function renderList(){
   $('client').innerHTML='';
-  clients.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name||'（未命名）';if(c.id===C()?.id)o.selected=true;$('client').appendChild(o)});
+  live().forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name||'（未命名）';if(c.id===C()?.id)o.selected=true;$('client').appendChild(o)});
 }
 function fillForm(){
   const r=rec(C(),day)||{};
@@ -259,26 +263,29 @@ function calc(){
   $('legend').innerHTML=parts.map(p=>`<span><i style="background:${p[2]}"></i>${p[0]} <b class="num">${fmt(p[1])}</b></span>`).join('');
   const lines=[['三者最低（交割款、現股買進、T+1 賣出）',r.minV],['－ 卡住的錢',-Math.min(r.stuck,r.minV)],['＝ T5 可借',r.loan,1],['自付 ＝ 交割金額 － T5 可借',r.self],['有 T5 ＝ 銀行餘額 － 自付',r.withT5,1],['沒 T5 ＝ 銀行餘額 － 交割金額',r.noT5,1],['T5 借款手續費（萬分之一）',r.fee]];
   $('formula').innerHTML=(r.triggered?'':'<div><span>T5 未啟動，借款以 0 計</span><span></span></div>')+lines.map(([k,v,b])=>`<div${b?' class="tot"':''}><span>${k}</span><span class="num">${fmt(v)}</span></div>`).join('');
-  const ds=Object.keys(c.days).sort().reverse().slice(0,20);
+  const ds=Object.keys(c.days).filter(d=>!c.days[d].del).sort().reverse().slice(0,20);
   $('hist').innerHTML=ds.length?'紀錄：'+ds.map(d=>`<button class="ghost${d===day?' cur':''}" data-d="${d}">${md(d)}</button>`).join(''):'';
   card();
 }
 function render(){renderList();fillForm();calc()}
 
+const dirty=new Set();
 function persist(c){
+  if(c)dirty.add(c.id);ghRev++;
   pending=true;$('sync').textContent='儲存中…';
   clearTimeout(timer);
   timer=setTimeout(async()=>{
     timer=null;inflight++;
-    const {id,...body}=JSON.parse(JSON.stringify(c));
+    const ids=[...dirty];dirty.clear();
     try{
-      if(col){await col.doc(id).set(body);$('sync').textContent='已同步（電腦、手機共用）'}
+      if(col){for(const id of ids){const x=clients.find(y=>y.id===id);if(x){const {id:_i,...b}=JSON.parse(JSON.stringify(x));await col.doc(id).set(b)}}$('sync').textContent='已同步（電腦、手機共用）'}
       else if(API){await saveApi();$('sync').textContent=LOCALMSG}
       else{localStorage.setItem(LK,JSON.stringify(clients));$('sync').textContent=LOCALMSG}
     }catch(e){$('sync').textContent='儲存失敗（'+(e&&e.code||'error')+'），請稍後再試'}
     inflight--;
     // 還有新的修改等著存時，不要讓雲端舊資料蓋回來
     if(!timer&&inflight===0)pending=false;
+    if(gh)ghSync();
   },600);
 }
 function saveCur(){try{localStorage.setItem(CK,cur)}catch(e){}}
@@ -294,10 +301,10 @@ $('next').onclick=()=>go(shift(day,1));
 $('today').onclick=()=>go(TODAY);
 $('tmr').onclick=()=>go(shift(TODAY,1));
 $('hist').onclick=e=>{const d=e.target.dataset?.d;if(d)go(d)};
-$('copyPrev').onclick=()=>{const c=C();const p=Object.keys(c.days).filter(d=>d<day).sort().pop();if(!p)return;const r={...c.days[p],updatedAt:Date.now()};c.days[day]=r;fillForm();calc();persist(c)};
+$('copyPrev').onclick=()=>{const c=C();const p=Object.keys(c.days).filter(d=>d<day&&!c.days[d].del).sort().pop();if(!p)return;const r={...c.days[p],updatedAt:Date.now()};c.days[day]=r;fillForm();calc();persist(c)};
 $('clr').onclick=()=>ask('clear');
 $('hol').value=holStr;
-$('hol').onchange=e=>{setHol(e.target.value.trim());try{localStorage.setItem(HK,holStr)}catch(x){}if(col)col.doc('_settings').set({holidays:holStr}).catch(()=>{});else if(API)saveApi().catch(()=>{});fillForm();calc()};
+$('hol').onchange=e=>{setHol(e.target.value.trim());holAt=Date.now();try{localStorage.setItem(HK,holStr);localStorage.setItem(HK+'-at',holAt)}catch(x){}if(col)col.doc('_settings').set({holidays:holStr}).catch(()=>{});else persist(null);fillForm();calc()};
 $('shot').onclick=()=>{document.body.classList.add('shot');window.scrollTo(0,0)};
 $('exit').onclick=()=>document.body.classList.remove('shot');
 $('client').onchange=e=>{cur=e.target.value;saveCur();$('ask').hidden=true;render()};
@@ -311,9 +318,9 @@ function ask(kind){
     box.append('客戶名稱（會顯示在客戶卡片上）');const i=document.createElement('input');i.value=c.name;box.appendChild(i);
     btn('確定',()=>{c.name=i.value.trim()||c.name;c.nameAt=Date.now();persist(c);box.hidden=true;render()});i.focus();i.select();
   }else if(kind==='delete'){
-    box.append(`確定刪除「${c.name}」及所有紀錄？ `);btn('刪除',async()=>{box.hidden=true;clients=clients.filter(x=>x.id!==c.id);try{if(col)await col.doc(c.id).delete();else if(API)await saveApi();else localStorage.setItem(LK,JSON.stringify(clients))}catch(e){}if(!clients.length){const n=newClient('客戶 1');clients.push(n);persist(n)}cur=clients[0].id;saveCur();render()});
+    box.append(`確定刪除「${c.name}」及所有紀錄？ `);btn('刪除',()=>{box.hidden=true;c.deletedAt=Date.now();persist(c);if(!live().length){const n=newClient('客戶 1');clients.push(n);persist(n)}cur=live()[0].id;saveCur();render()});
   }else{
-    box.append(`刪除「${c.name}」${md(day)} 的紀錄？ `);btn('刪除',()=>{delete c.days[day];persist(c);box.hidden=true;render()});
+    box.append(`刪除「${c.name}」${md(day)} 的紀錄？ `);btn('刪除',()=>{c.days={...c.days,[day]:{del:1,updatedAt:Date.now()}};persist(c);box.hidden=true;render()});
   }
   btn('取消',()=>{box.hidden=true},1);
 }
@@ -324,12 +331,102 @@ if(!C())cur=clients[0].id;
 $('sync').textContent=API?'讀取本機資料中…':LOCALMSG;render();
 
 
+// ---- 合併（同步碼與 GitHub 共用）----
+function meaningfulC(c){return Object.keys(c.days||{}).length>0||!/^客戶 \d+$/.test(c.name||'')}
+const stateObj=()=>({v:2,clients,holidays:holStr,holAt});
+const stable=v=>Array.isArray(v)?'['+v.map(stable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}':JSON.stringify(v);
+const canon=d=>stable({h:d.holidays||'',ha:d.holAt||0,c:(d.clients||[]).map(c=>norm(JSON.parse(JSON.stringify(c)))).sort((x,y)=>x.id<y.id?-1:1)});
+function mergeIn(d){
+  let n=0;
+  (d.clients||[]).forEach(raw=>{
+    const ic=norm(JSON.parse(JSON.stringify(raw)));const lc=clients.find(c=>c.id===ic.id);
+    if(!lc){clients.push(ic);n++;return}
+    if((ic.nameAt||0)>(lc.nameAt||0)){lc.name=ic.name;lc.nameAt=ic.nameAt;n++}
+    if((ic.deletedAt||0)>(lc.deletedAt||0)){lc.deletedAt=ic.deletedAt;n++}
+    Object.entries(ic.days).forEach(([dd,r])=>{const l=lc.days[dd];if(!l||(r.updatedAt||0)>(l.updatedAt||0)){lc.days={...lc.days,[dd]:{...r}};n++}});
+  });
+  if(typeof d.holidays==='string'&&(d.holAt||0)>holAt){setHol(d.holidays);holAt=d.holAt;n++;try{localStorage.setItem(HK,holStr);localStorage.setItem(HK+'-at',holAt)}catch(e){}}
+  return n;
+}
+// 新裝置上預設的空白「客戶 1」，在對方已有資料時拿掉
+function dropEmpties(remoteIds){
+  const em=clients.filter(c=>!meaningfulC(c)&&!remoteIds.has(c.id));
+  if(em.length&&live().length>em.length){clients=clients.filter(c=>!em.includes(c));if(!C())cur=live()[0].id}
+}
+
+// ---- GitHub 自動同步 ----
+const GK='bp-t5-gh';
+let gh=null,ghSha=null,ghBusy=false,ghAgain=false,ghRev=0,ghPushed=0;
+try{gh=JSON.parse(localStorage.getItem(GK))}catch(e){}
+const ghH=()=>({Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'});
+const ghUrl=()=>'https://api.github.com/repos/'+gh.repo+'/contents/data.json';
+const hhmm=()=>new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
+const ghErr=c=>c===401?'金鑰錯誤或已過期':c===403?'金鑰沒有寫入權限，或次數用完':c===404?'找不到資料 repo，請檢查名稱與金鑰權限':c==='net'?'連不到 GitHub':'錯誤 '+c;
+async function ghGet(){
+  let r;try{r=await fetch(ghUrl(),{headers:ghH(),cache:'no-store'})}catch(e){throw{code:'net'}}
+  if(r.status===404){ghSha=null;return null}
+  if(!r.ok)throw{code:r.status};
+  const j=await r.json();ghSha=j.sha;
+  return JSON.parse(new TextDecoder().decode(unb64(j.content.replace(/\s/g,''))));
+}
+async function ghPut(){
+  const body={message:'sync '+new Date().toISOString(),content:b64(new TextEncoder().encode(JSON.stringify(stateObj())))};
+  if(ghSha)body.sha=ghSha;
+  let r;try{r=await fetch(ghUrl(),{method:'PUT',headers:{...ghH(),'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){throw{code:'net'}}
+  if(r.status===409||r.status===422)return false;
+  if(!r.ok)throw{code:r.status};
+  ghSha=(await r.json()).content.sha;return true;
+}
+async function ghSync(){
+  if(!gh)return;
+  if(ghBusy){ghAgain=true;return}
+  ghBusy=true;
+  try{
+    for(let i=0;i<3;i++){
+      const rev=ghRev;
+      const remote=await ghGet();
+      const changed=remote?mergeIn(remote):0;
+      if(remote)dropEmpties(new Set((remote.clients||[]).map(c=>c.id)));
+      if(changed){
+        if(col){}else if(API)await saveApi().catch(()=>{});else{try{localStorage.setItem(LK,JSON.stringify(clients))}catch(e){}}
+        if(!pending)render();
+      }
+      const need=rev!==ghPushed||(remote?canon(stateObj())!==canon(remote):live().some(meaningfulC));
+      if(!need&&remote){ghShow('已同步 GitHub（'+hhmm()+'）');break}
+      if(await ghPut()){ghPushed=rev;ghShow('已同步 GitHub（'+hhmm()+'）');break}
+    }
+  }catch(e){ghShow('GitHub 同步失敗：'+ghErr(e&&e.code))}
+  finally{ghBusy=false;if(ghAgain){ghAgain=false;ghSync()}}
+}
+function ghShow(t){$('sync').textContent=t;const g=$('ghmsg');if(g)g.textContent=t}
+setInterval(()=>{if(gh&&!document.hidden&&!pending)ghSync()},20000);
+document.addEventListener('visibilitychange',()=>{if(gh&&!document.hidden)ghSync()});
+function ghUI(){
+  const box=$('ghbox');if(!box)return;
+  box.hidden=!!(window.claude&&window.claude.use&&!API);
+  $('ghrepo').value=gh?gh.repo:($('ghrepo').value||'Mia1688/t5-data');
+  $('ghtok').value='';$('ghtok').placeholder=gh?'已儲存（重新輸入可更換）':'貼上 GitHub 存取金鑰';
+  $('ghoff').hidden=!gh;
+}
+$('ghon').onclick=async()=>{
+  const repo=$('ghrepo').value.trim(),token=$('ghtok').value.trim()||(gh&&gh.token);
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token){$('ghmsg').textContent='請填 repo（帳號/名稱）和金鑰';return}
+  $('ghmsg').textContent='連線中…';
+  try{const r=await fetch('https://api.github.com/repos/'+repo,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},cache:'no-store'});
+    if(!r.ok){$('ghmsg').textContent='連線失敗：'+ghErr(r.status);return}}
+  catch(e){$('ghmsg').textContent='連線失敗：'+ghErr('net');return}
+  gh={repo,token};try{localStorage.setItem(GK,JSON.stringify(gh))}catch(e){}
+  ghRev++;ghUI();ghSync();
+};
+$('ghoff').onclick=()=>{gh=null;try{localStorage.removeItem(GK)}catch(e){}ghUI();$('ghmsg').textContent='已中斷 GitHub 同步（資料仍留在這台裝置）'};
+ghUI();
+
 // ---- 同步碼 ----
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
 const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function pipe(u8,Stream){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Stream('gzip'))).arrayBuffer())}
 async function encodeAll(){
-  const u8=new TextEncoder().encode(JSON.stringify({v:1,clients,holidays:holStr}));
+  const u8=new TextEncoder().encode(JSON.stringify(stateObj()));
   if(window.CompressionStream)return 'T5Z:'+b64(await pipe(u8,CompressionStream));
   return 'T5J:'+b64(u8);
 }
@@ -342,7 +439,7 @@ async function decodeAll(t){
 async function saveAllNow(){
   if(col){for(const c of clients){const {id,...b}=JSON.parse(JSON.stringify(c));await col.doc(id).set(b)}await col.doc('_settings').set({holidays:holStr})}
   else if(API)await saveApi();
-  else{localStorage.setItem(LK,JSON.stringify(clients));try{localStorage.setItem(HK,holStr)}catch(e){}}
+  else{localStorage.setItem(LK,JSON.stringify(clients));try{localStorage.setItem(HK,holStr);localStorage.setItem(HK+'-at',holAt)}catch(e){}}
 }
 $('exp').onclick=async()=>{
   try{const t=await encodeAll();$('code').value=t;
@@ -352,19 +449,10 @@ $('exp').onclick=async()=>{
 $('imp').onclick=async()=>{
   let d;try{d=await decodeAll($('code').value)}catch(e){$('smsg').textContent='同步碼格式不正確，請確認有完整貼上';return}
   if(!d||!Array.isArray(d.clients)){$('smsg').textContent='同步碼內容不正確';return}
-  let addC=0,addD=0;
-  d.clients.forEach(raw=>{
-    const ic=norm({...raw});const lc=clients.find(c=>c.id===ic.id);
-    if(!lc){clients.push(ic);addC++;addD+=Object.keys(ic.days).length;return}
-    if((ic.nameAt||0)>(lc.nameAt||0)){lc.name=ic.name;lc.nameAt=ic.nameAt}
-    Object.entries(ic.days).forEach(([dd,r])=>{const l=lc.days[dd];if(!l||(r.updatedAt||0)>(l.updatedAt||0)){lc.days={...lc.days,[dd]:{...r}};addD++}});
-  });
-  if(typeof d.holidays==='string'){const u=new Set([...hol,...d.holidays.split(/[,，、\s]+/).filter(Boolean)]);setHol([...u].sort().join(', '))}
-  const drop=clients.length>1?clients.filter(c=>!meaningful(c)):[];
-  clients=clients.filter(c=>!drop.includes(c));
-  if(col)drop.forEach(c=>col.doc(c.id).delete().catch(()=>{}));
-  if(!C())cur=clients[0].id;
-  try{await saveAllNow();$('smsg').textContent=`匯入完成：新增 ${addC} 位客戶，更新 ${addD} 天的紀錄`}catch(e){$('smsg').textContent='已合併到畫面，但存檔失敗，請再按一次匯入'}
+  const before=clients.length;const n=mergeIn(d);dropEmpties(new Set(d.clients.map(c=>c.id)));
+  const addC=clients.length-before,addD=n;
+  if(!C())cur=live()[0].id;
+  try{await saveAllNow();ghRev++;if(gh)ghSync();$('smsg').textContent=`匯入完成：新增 ${Math.max(0,addC)} 位客戶，共更新 ${addD} 筆`}catch(e){$('smsg').textContent='已合併到畫面，但存檔失敗，請再按一次匯入'}
   render();
 };
 const meaningful=c=>Object.keys(c.days||{}).length>0||c.name!=='客戶 1';
@@ -378,12 +466,12 @@ function fail(msg,showBtn){
   if(API){
     try{const r=await fetch('/api/data');const d=await r.json();
       if(d&&Array.isArray(d.clients)&&d.clients.length){clients=d.clients.map(norm)}
-      if(d&&typeof d.holidays==='string'){setHol(d.holidays)}
-      if(!C())cur=clients[0].id;render();$('sync').textContent='本機版・資料存在 exe 旁的 t5data.json'}
+      if(d&&typeof d.holidays==='string'){setHol(d.holidays);holAt=d.holAt||0}
+      if(!C())cur=live()[0].id;render();$('sync').textContent='本機版・資料存在 exe 旁的 t5data.json';if(gh)ghSync()}
     catch(e){$('sync').textContent='讀取本機資料失敗，請重新開啟程式'}
     return;
   }
-  if(!window.claude||!window.claude.use){fail('此頁面不是在 Claude 檢視器中開啟，請用 claude.ai/artifact/… 連結開啟');return}
+  if(!window.claude||!window.claude.use){if(gh)ghSync();else $('sync').textContent='資料存在此瀏覽器；可在下方設定 GitHub 自動同步';return}
   const db=await window.claude.use('db');
   if(!db){
     let st='';try{const p=await window.claude.use('permissions');st=p?await p.state('db'):''}catch(e){}
