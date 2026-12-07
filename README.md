@@ -4,7 +4,9 @@
 
 ## 下載
 
-到 [Releases](../../releases/latest) 下載 **T5-buying-power.exe**。
+直接下載：[T5-buying-power.exe](../../raw/main/T5-buying-power.exe)
+
+（或在檔案列表點 `T5-buying-power.exe`，再按右上角的下載按鈕。）
 
 ## 使用方式（Windows）
 
@@ -28,7 +30,7 @@
 
 ## 自行編譯
 
-需要 Go 1.24 以上：`./build.sh`，輸出在 `dist/`。
+需要 Go 1.24 以上：`./build.sh`，輸出在 `dist/`；更新版本時把它複製到根目錄的 `T5-buying-power.exe`。
 
 - `web/buying-power.html`：頁面原始檔（手機網頁版與 exe 共用）
 - `app/`：exe 的本機伺服器（127.0.0.1:18765），`app/index.html` 由 build.sh 產生
