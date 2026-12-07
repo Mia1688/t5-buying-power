@@ -1,5 +1,8 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>當日可買進金額</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2300a86b'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='30' fill='%23fff'%3ET5%3C/text%3E%3Crect x='16' y='48' width='32' height='4' rx='2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#00a86b">
 <style>
 /* VOICE work: a broker's daily T5 money tool, used on a phone between calls
    IDEA a settlement slip: a clean client card to screenshot, the broker's ledger underneath
@@ -52,14 +55,22 @@ button.pri{background:var(--ink);color:var(--bg)}
 .syncmsg{font-size:14px;font-weight:600;margin-top:6px}
 .bkup{display:inline-flex;align-items:center;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;font-weight:600;cursor:pointer}
 #trashList button{min-height:34px;padding:2px 10px;font-size:14px;margin:4px 6px 0 0}
-#feeTip{color:var(--ink);font-weight:600}
+input.auto{background:transparent;border-style:dashed;color:var(--mute);font-weight:700}
 .cc td small{display:block;font-size:12px;font-weight:600;color:#555}
 .cc td.on{background:#00a86b;color:#fff}
 .cc td.on.neg{background:#c8102e}
 .cc td.off{color:#8a8a8a;font-weight:600}
-.cc tr.fc td.dt{color:#00a86b}
-.cc tr.fc td{border-top:1.5px dashed #bbb;border-radius:0}
-.cc tr.fc td.on{border-radius:8px;border-top:0}
+.cc tr.past td{color:#b4b4b4;font-weight:600;font-size:14px;padding-top:4px;padding-bottom:4px;background:none}
+.cc tr.past td small{color:#c4c4c4}
+.cc tr.now td{border-top:1.5px solid #e6e6e6}
+.cc tr.now td,.cc tr.fc td{font-size:20px}
+.cc .st{display:none}
+@media(max-width:440px){.cc .d2{display:none}.cc .st{display:block;font-size:11px;font-weight:600;color:#888}.cc tr.past .st{color:#c4c4c4}.cc tr.now td,.cc tr.fc td{font-size:16px;padding:8px 4px}.cc tr.past td{font-size:12px}.cc tr.now td.dt,.cc tr.fc td.dt{font-size:13px}.cc td.dt{padding-right:2px}}
+.cc tr.now td.dt,.cc tr.fc td.dt{font-size:15px;font-weight:800;color:#0a0a0a}
+.cc td.dt i{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:1px 6px;border-radius:4px;margin-top:3px;background:#0a0a0a;color:#fff}
+.cc tr.fc td.dt i{background:#e6f6ef;color:#00804f}
+.cc tr.fc td.on{background:#e6f6ef;color:#00804f;box-shadow:inset 0 0 0 2px #00a86b}
+.cc tr.fc td.on.neg{background:#fdecee;color:#c8102e;box-shadow:inset 0 0 0 2px #c8102e}
 .cc .leg{display:flex;align-items:center;gap:8px;font-size:13px;color:#555;margin-top:6px}
 .cc .leg i{width:14px;height:14px;border-radius:3px;background:#00a86b;display:inline-block}
 .cc .foot{font-size:12px;color:#777;margin-top:10px;border-top:1px solid #eee;padding-top:8px}
@@ -74,7 +85,7 @@ button.pri{background:var(--ink);color:var(--bg)}
 .f small{grid-column:1;color:var(--mute);font-size:13px;line-height:1.4}
 .f input{grid-column:2;grid-row:1/span 2;text-align:right;width:100%}
 .res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
-.rc{border-radius:10px;padding:14px 16px;border:1.5px solid var(--line)}
+.rc{border-radius:10px;padding:14px 16px;border:1.5px solid var(--line);min-width:0}
 .rc.on{background:var(--em);color:var(--emInk);border-color:var(--em)}
 .rc .k{font-size:15px;font-weight:700}
 .rc .v{font-size:clamp(22px,2.6vw,30px);overflow-wrap:anywhere;font-weight:800;line-height:1.1;margin-top:2px}
@@ -87,6 +98,15 @@ button.pri{background:var(--ink);color:var(--bg)}
 .formula{font-size:14px;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 .formula div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
 .formula .tot{font-weight:800;border-top:1.5px solid var(--ink);margin-top:4px;padding-top:6px}
+.fold{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.fold summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px;display:flex;align-items:center;gap:6px;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::before{content:"▸";color:var(--mute);transition:transform .15s}
+.fold[open] summary::before{transform:rotate(90deg)}
+.scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.ask input{max-width:100%}
+.cc h3{overflow-wrap:anywhere}
+.fold .formula{border-top:0;margin-top:4px}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 .ask{background:var(--pink);border-radius:8px;padding:10px 14px;margin-top:12px}
 .ask input{margin:0 8px}
@@ -97,6 +117,7 @@ button.pri{background:var(--ink);color:var(--bg)}
 .ltab tr{cursor:pointer}
 .ltab tr.cur td{background:var(--panel);font-weight:700}
 .ltab td.n{color:var(--red)}
+.ltab td.mut{color:var(--mute)}
 .ltab td.on{background:var(--em);color:var(--emInk)}
 .ltab td.on.n{background:var(--red);color:#fff}
 .ltab td:last-child{white-space:normal;min-width:8em;color:var(--mute)}
@@ -109,7 +130,7 @@ body.shot{background:#fff}
 .exit{display:none}
 body.shot .exit{display:block;text-align:center;margin-top:14px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.cardwrap{position:static;max-width:460px}}
-@media(max-width:600px){.f{grid-template-columns:minmax(0,1fr) 9.5em}.res{gap:8px}.rc{padding:12px}.cc td{font-size:17px;padding:9px 6px}}
+@media(max-width:600px){.f{grid-template-columns:minmax(0,1fr) 9.5em}.res{gap:8px}.rc{padding:12px}.rc .v{font-size:19px}.cc td{font-size:17px;padding:9px 6px}}
 </style>
 
 <div class="band"><div class="wrap">
@@ -147,8 +168,9 @@ body.shot .exit{display:block;text-align:center;margin-top:14px}
         <span class="daytag" id="dtag"></span>
       </div>
       <div class="f"><label for="xg">興櫃（C）</label><small>要付填負數、會收填正數</small><input id="xg" inputmode="numeric" placeholder="0"></div>
-      <div class="f"><label for="self">自付款（D）</label><small>從券商系統抄，客戶要付填負數</small><input id="self" inputmode="numeric" placeholder="0"></div>
-      <div class="f"><label for="t5">T5（E）</label><small>從券商系統抄借款金額；沒用 T5 請留空<br><b id="feeTip"></b></small><input id="t5" inputmode="numeric" placeholder="沒有"></div>
+      <div class="f"><label for="self">自付款（D-1）</label><small>從券商系統抄（已含 T5 手續費），客戶要付填負數</small><input id="self" inputmode="numeric" placeholder="0"></div>
+      <div class="f"><label for="fee">T5手續費（D-2）</label><small id="feeTip">自動算：T5 借款 × 萬分之一，已含在 D-1</small><input id="fee" readonly tabindex="-1" class="auto" placeholder="—"></div>
+      <div class="f"><label for="t5">T5（E）</label><small>從券商系統抄借款金額；沒用 T5 請留空</small><input id="t5" inputmode="numeric" placeholder="沒有"></div>
       <div class="f"><label for="stuck">卡住的錢（F）</label><small>當天的金額（和 Excel 的 F 欄一樣）；同一個 T5 循環會自動累加到 M</small><input id="stuck" inputmode="numeric" placeholder="0"></div>
       <div class="f"><label for="dbank">當日銀行餘額</label><small>今天會自動帶入；補登過去日子才需要填</small><input id="dbank" inputmode="numeric" placeholder="用今天的"></div>
       <div class="f" style="border-bottom:0"><label for="memo">備註</label><small>只有自己看得到</small><input id="memo" style="text-align:left" placeholder="例：2344券"></div>
@@ -158,10 +180,11 @@ body.shot .exit{display:block;text-align:center;margin-top:14px}
         <div class="rc" id="cT5"><div class="k">有 T5 當日可買進（L）</div><div class="v num" id="rT5">—</div><div class="s" id="sT5"></div></div>
         <div class="rc" id="cNo"><div class="k">沒 T5 當日可買進（M）</div><div class="v num" id="rNo">—</div><div class="s" id="sNo"></div></div>
       </div>
-      <div class="formula" id="formula"></div>
+      <details class="fold"><summary>計算明細</summary><div class="formula" id="formula"></div></details>
       <h2 style="margin-top:22px">近期紀錄</h2>
       <div class="scroll"><table class="ltab" id="ltab"></table></div>
-      <div class="note">以上為內部紀錄，不會出現在客戶卡片。T5 借款手續費以萬分之一計。</div>
+      <div class="note">以上為內部紀錄，不會出現在客戶卡片。D-2 T5 手續費＝T5 借款 × 萬分之一（四捨五入），已含在 D-1，不會重複扣。</div>
+      <details class="fold" id="setfold"><summary>設定・備份・同步</summary>
       <div class="holrow"><label for="hol" style="font-weight:700">休市日（交割日 T+2 會跳過週末和這些日期）</label><input id="hol" placeholder="2027-01-01, 2027-02-05"></div>
       <div class="holrow" id="trash"><b>已刪除（可復原）</b><div id="trashList" class="note" style="margin-top:4px"></div></div>
       <div class="holrow" id="bkbox"><b>備份</b><div class="note" style="margin-top:2px" id="bknote">資料每次修改都會自動存檔；也可以下載一份備份檔自己保存。還原只會「合併」，不會刪掉現有資料。</div>
@@ -172,6 +195,7 @@ body.shot .exit{display:block;text-align:center;margin-top:14px}
       <div class="holrow syncbox"><b>電腦與手機互傳資料（手動）</b><div class="note" style="margin-top:2px">在一邊按「匯出同步碼」，用 LINE 傳給自己，到另一邊貼上後按「匯入並合併」。同一天的紀錄以較新的更新時間為準。</div>
         <div class="bar" style="margin-top:8px"><button class="ghost" id="exp">匯出同步碼（並複製）</button><button class="ghost" id="imp">匯入並合併</button></div>
         <textarea id="code" placeholder="匯出的同步碼會出現在這裡；匯入時把同步碼貼在這裡"></textarea><div class="syncmsg" id="smsg"></div></div>
+      </details>
     </section>
   </div>
 </div></div>
@@ -195,7 +219,7 @@ const addBiz=(s,n)=>{const d=parse(s),step=n<0?-1:1;let k=0;while(k<Math.abs(n))
 const shift=addBiz;
 const TODAY=iso(new Date());
 // 版本號：改公式或功能時遞增，build.sh 會同步寫入 VERSION 檔
-const VER='2.1.0',VERDATE='2026-12-07';
+const VER='2.2.0',VERDATE='2026-12-07';
 {const v=document.getElementById('ver');v.textContent='版本 v'+VER+'（'+VERDATE+'）'}
 // exe 與手機網頁：檢查 GitHub 上是否有新版本
 if(!(window.claude&&window.claude.use)||location.protocol==='http:'){
@@ -287,13 +311,15 @@ function card(){
   const tv=k=>c.top[k]!==''&&c.top[k]!=null?fmt(N(c.top[k])):'—';
   [['銀行餘額',tv('bal')],['缺款',tv('short')],['複委託市值',tv('sub')]].forEach(([k,v])=>{const d=document.createElement('div');d.textContent=k;const b=document.createElement('b');b.className='num';b.textContent=v;d.appendChild(b);kv.appendChild(d)});
   box.appendChild(kv);
-  let html='<table><thead><tr><th class="dt">交易日</th><th class="dt">交割日</th><th>有 T5<br>當日可買進</th><th>沒 T5<br>當日可買進</th></tr></thead><tbody>';
+  if(!rowsAll.length&&!TF.some(k=>c.top[k]!==''&&c.top[k]!=null)){box.insertAdjacentHTML('beforeend','<div class="empty">還沒有資料<br>在右邊輸入銀行餘額和今天的交易紀錄</div>');return}
+  let html='<table><thead><tr><th class="dt">交易日</th><th class="dt d2">交割日</th><th>有 T5<br>當日可買進</th><th>沒 T5<br>當日可買進</th></tr></thead><tbody>';
   rows.forEach(x=>{
-    const fc=x.d>TODAY;
-    const cell=(v,on)=>`<td class="num ${on?'on':'off'}${on&&v<0?' neg':''}">${v<0?'<small>需補</small>'+fmt(-v):fmt(v)}</td>`;
-    html+=`<tr class="${fc?'fc':''}"><td class="dt">${mds(x.d)}${fc?'<small>明日預測</small>':x.d===TODAY?'<small>今日</small>':''}</td><td class="dt">${mds(addBiz(x.d,2))}</td>${cell(x.L,x.useT5)}${cell(x.M,!x.useT5)}</tr>`;
+    const k=x.d>base?'fc':x.d===base?'now':'past';
+    const cell=(v,on)=>{on=on&&k!=='past';return `<td class="num ${on?'on':'off'}${on&&v<0?' neg':''}">${v<0?'<small>需補</small>'+fmt(-v):fmt(v)}</td>`};
+    const tag=k==='fc'?'<i>明日預測</i>':k==='now'?`<i>${x.d===TODAY?'今日':'最近交易日'}</i>`:'';
+    html+=`<tr class="${k}"><td class="dt">${mds(x.d)}<span class="st">交割 ${mds(addBiz(x.d,2))}</span>${tag?'<br>'+tag:''}</td><td class="dt d2">${mds(addBiz(x.d,2))}</td>${cell(x.L,x.useT5)}${cell(x.M,!x.useT5)}</tr>`;
   });
-  html+='</tbody></table><div class="leg"><i></i>色塊為當日適用的可買進金額</div><div class="foot">試算僅供參考，實際以券商系統為準。</div>';
+  html+='</tbody></table><div class="leg"><i></i>色塊為今日適用金額；框線為明日預測；灰色為已過日期</div><div class="foot">試算僅供參考，實際以券商系統為準。</div>';
   box.insertAdjacentHTML('beforeend',html);
 }
 
@@ -318,8 +344,8 @@ function calc(){
   $('sT5').textContent='L ＝ 銀行餘額 ＋ H（前一交易日）';
   $('sNo').textContent='M ＝ 銀行餘額 ＋ I（前一交易日）＋ 循環中更早的 F';
   const lines=[
-    ...(me&&me.t5?[['這一列：T5 手續費（萬分之一，已含在 D）',me.fee],['這一列：自付款不含手續費 ＝ D ＋ 手續費',me.D+me.fee]]:[]),
-    ['這一列：H ＝ C ＋ D',me?me.H:0],['這一列：I ＝ C ＋ D ＋ F',me?me.I:0],
+    ...(me&&me.t5?[['這一列：D-2 T5 手續費（萬分之一，已含在 D-1）',me.fee],['這一列：自付款不含手續費 ＝ D-1 ＋ D-2',me.D+me.fee]]:[]),
+    ['這一列：H ＝ C ＋ D-1',me?me.H:0],['這一列：I ＝ C ＋ D-1 ＋ F',me?me.I:0],
     ['這一列：T5 循環卡住的錢累計',me?me.Fc:0],
     [p?`前一交易日 ${md(p.d)}：H`:'沒有前一交易日的紀錄',p?p.H:0,1],
     ...(p?[[`前一交易日 ${md(p.d)}：卡住的錢累計${p.ended?'（循環已結束）':''}`,p.Fc]]:[]),
@@ -330,10 +356,10 @@ function calc(){
   list.sort((a,b)=>a.d<b.d?-1:1);
   const show=list.slice(-15);
   const td=(v,cls='')=>`<td class="${cls}${v<0?' n':''}">${fmt(v)}</td>`;
-  $('ltab').innerHTML='<thead><tr><th>交易日</th><th>交割日</th><th>興櫃</th><th>自付款</th><th>T5</th><th>T5手續費</th><th>卡住的錢</th><th>H 有T5可用</th><th>I 沒T5可用</th><th>L 有T5可買進</th><th>M 沒T5可買進</th><th>備註</th></tr></thead><tbody>'+
-    show.map(y=>{const b=buyOn(c,rows,y.d);return `<tr data-d="${y.d}" class="${y.d===day?'cur':''}"><td>${md(y.d)}</td><td>${md(addBiz(y.d,2))}</td>${td(y.C)}${td(y.D)}<td>${y.t5?fmt(y.E):'X'}</td><td>${y.t5?fmt(y.fee):''}</td><td class="${y.Fn<0?'n':''}">${y.r.stuck===''||y.r.stuck==null?'':fmt(y.Fn)}</td>${td(y.H)}${td(y.I)}${td(b.L,b.useT5?'on':'')}${td(b.M,b.useT5?'':'on')}<td></td></tr>`}).join('')+'</tbody>';
+  $('ltab').innerHTML='<thead><tr><th>交易日</th><th>交割日</th><th>C 興櫃</th><th>D-1 自付款</th><th>D-2 T5手續費</th><th>E T5</th><th>F 卡住的錢</th><th>H 有T5可用</th><th>I 沒T5可用</th><th>L 有T5可買進</th><th>M 沒T5可買進</th><th>備註</th></tr></thead><tbody>'+
+    show.map(y=>{const b=buyOn(c,rows,y.d);return `<tr data-d="${y.d}" class="${y.d===day?'cur':''}"><td>${md(y.d)}</td><td>${md(addBiz(y.d,2))}</td>${td(y.C)}${td(y.D)}<td class="mut">${y.t5?fmt(y.fee):''}</td><td>${y.t5?fmt(y.E):'X'}</td><td class="${y.Fn<0?'n':''}">${y.r.stuck===''||y.r.stuck==null?'':fmt(y.Fn)}</td>${td(y.H)}${td(y.I)}${td(b.L,b.useT5?'on':'')}${td(b.M,b.useT5?'':'on')}<td></td></tr>`}).join('')+'</tbody>';
   [...$('ltab').querySelectorAll('tbody tr')].forEach((tr,i)=>{tr.lastElementChild.textContent=show[i].r.memo||''});
-  {const E=N((rec(c,day)||{}).t5);$('feeTip').textContent=E>0?`T5 手續費 ${fmt(Math.round(E*0.0001))}（算在 ${md(day)}，${md(addBiz(day,2))} 交割）`:''}
+  {const E=N((rec(c,day)||{}).t5);$('fee').value=E>0?fmt(Math.round(E*0.0001)):'';$('feeTip').textContent=E>0?`T5 借款 × 萬分之一，算在 ${md(day)}，${md(addBiz(day,2))} 交割（已含在 D-1）`:'自動算：T5 借款 × 萬分之一，已含在 D-1'}
   trash();
   card();
 }
