@@ -62,13 +62,19 @@ input.auto{background:transparent;border-style:dashed;color:var(--mute);font-wei
 .cc td.off{color:#8a8a8a;font-weight:600}
 .cc tr.past td{color:#b4b4b4;font-weight:600;font-size:14px;padding-top:4px;padding-bottom:4px;background:none}
 .cc tr.past td small{color:#c4c4c4}
-.cc tr.now td{border-top:1.5px solid #e6e6e6}
-.cc tr.now td,.cc tr.fc td{font-size:20px}
+.cc tr.now td,.cc tr.fc td{padding-top:5px;padding-bottom:5px}
+.cc td.dt .dl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
+.cc tr.now td.dt .dl{font-size:19px}
+.cc tr.fc td.dt .dl{font-size:17px}
+.cc tr.now td,.cc tr.fc td{font-size:18px}
 .cc .st{display:none}
-@media(max-width:440px){.cc .d2{display:none}.cc .st{display:block;font-size:11px;font-weight:600;color:#888}.cc tr.past .st{color:#c4c4c4}.cc tr.now td,.cc tr.fc td{font-size:16px;padding:8px 4px}.cc tr.past td{font-size:12px}.cc tr.now td.dt,.cc tr.fc td.dt{font-size:13px}.cc td.dt{padding-right:2px}}
+@media(max-width:385px){.cc td.dt .dl{flex-wrap:wrap!important}}
+.cc.tight td.dt .dl{flex-wrap:wrap!important}
+.cc.tight tr.now td,.cc.tight tr.fc td{font-size:14px}
+@media(max-width:440px){.cc .d2{display:none}.cc .st{display:block;font-size:12px;margin-top:1px;font-weight:600;color:#888}.cc tr.past .st{color:#c4c4c4}.cc tr.now td,.cc tr.fc td{font-size:15px;padding:5px 3px}.cc tr.past td{font-size:12px}.cc tr.now td.dt,.cc tr.fc td.dt{font-size:12px}.cc tr.now td.dt .dl{font-size:17px}.cc tr.fc td.dt .dl{font-size:15px}.cc td.dt .dl{flex-wrap:nowrap;gap:4px}.cc td.dt i{font-size:12px;padding:0 4px}.cc td.dt{padding-right:2px}}
 .cc tr.now td.dt,.cc tr.fc td.dt{font-size:15px;font-weight:800;color:#0a0a0a}
-.cc td.dt i{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:1px 6px;border-radius:4px;margin-top:3px;background:#0a0a0a;color:#fff}
-.cc tr.fc td.dt i{background:#e6f6ef;color:#00804f}
+.cc td.dt i{display:inline-block;font-style:normal;font-size:13px;line-height:1.5;font-weight:800;padding:0 7px;border-radius:5px;background:#0a0a0a;color:#fff}
+.cc tr.fc td.dt i{background:#fff;color:#00804f;box-shadow:inset 0 0 0 1.5px #00a86b}
 .cc tr.fc td.on{background:#e6f6ef;color:#00804f;box-shadow:inset 0 0 0 2px #00a86b}
 .cc tr.fc td.on.neg{background:#fdecee;color:#c8102e;box-shadow:inset 0 0 0 2px #c8102e}
 .cc .leg{display:flex;align-items:center;gap:8px;font-size:13px;color:#555;margin-top:6px}
@@ -164,7 +170,7 @@ body.shot .exit{display:block;text-align:center;margin-top:14px}
         <input type="date" id="day" aria-label="交易日">
         <button class="ghost" id="next" aria-label="後一個交易日">›</button>
         <button class="ghost" id="today">今天</button>
-        <button class="ghost" id="tmr">明日預測</button>
+        <button class="ghost" id="tmr">明日預估</button>
         <span class="daytag" id="dtag"></span>
       </div>
       <div class="f"><label for="xg">興櫃（C）</label><small>要付填負數、會收填正數</small><input id="xg" inputmode="numeric" placeholder="0"></div>
@@ -219,7 +225,7 @@ const addBiz=(s,n)=>{const d=parse(s),step=n<0?-1:1;let k=0;while(k<Math.abs(n))
 const shift=addBiz;
 const TODAY=iso(new Date());
 // 版本號：改公式或功能時遞增，build.sh 會同步寫入 VERSION 檔
-const VER='2.2.0',VERDATE='2026-12-07';
+const VER='2.2.1',VERDATE='2026-12-07';
 {const v=document.getElementById('ver');v.textContent='版本 v'+VER+'（'+VERDATE+'）'}
 // exe 與手機網頁：檢查 GitHub 上是否有新版本
 if(!(window.claude&&window.claude.use)||location.protocol==='http:'){
@@ -316,12 +322,16 @@ function card(){
   rows.forEach(x=>{
     const k=x.d>base?'fc':x.d===base?'now':'past';
     const cell=(v,on)=>{on=on&&k!=='past';return `<td class="num ${on?'on':'off'}${on&&v<0?' neg':''}">${v<0?'<small>需補</small>'+fmt(-v):fmt(v)}</td>`};
-    const tag=k==='fc'?'<i>明日預測</i>':k==='now'?`<i>${x.d===TODAY?'今日':'最近交易日'}</i>`:'';
-    html+=`<tr class="${k}"><td class="dt">${mds(x.d)}<span class="st">交割 ${mds(addBiz(x.d,2))}</span>${tag?'<br>'+tag:''}</td><td class="dt d2">${mds(addBiz(x.d,2))}</td>${cell(x.L,x.useT5)}${cell(x.M,!x.useT5)}</tr>`;
+    const tag=k==='fc'?'<i>明日預估</i>':k==='now'?`<i>${x.d===TODAY?'今日':'最近交易日'}</i>`:'';
+    html+=`<tr class="${k}"><td class="dt"><div class="dl">${tag}<span>${mds(x.d)}</span></div><span class="st">交割 ${mds(addBiz(x.d,2))}</span></td><td class="dt d2">${mds(addBiz(x.d,2))}</td>${cell(x.L,x.useT5)}${cell(x.M,!x.useT5)}</tr>`;
   });
-  html+='</tbody></table><div class="leg"><i></i>色塊為今日適用金額；框線為明日預測；灰色為已過日期</div><div class="foot">試算僅供參考，實際以券商系統為準。</div>';
+  html+='</tbody></table><div class="leg"><i></i>色塊為今日適用金額；框線為明日預估；灰色為已過日期</div><div class="foot">試算僅供參考，實際以券商系統為準。</div>';
   box.insertAdjacentHTML('beforeend',html);
+  fitCard();
 }
+function fitCard(){const box=$('cc'),t=box.querySelector('table');box.classList.remove('tight');if(!t||!box.offsetWidth)return;
+  if(t.getBoundingClientRect().right>box.getBoundingClientRect().right-6)box.classList.add('tight')}
+addEventListener('resize',fitCard);
 
 function renderList(){
   $('client').innerHTML='';
@@ -334,7 +344,7 @@ function fillForm(){
   TF.forEach(k=>{if(document.activeElement!==$(k))$(k).value=showVal(k,c.top[k])});
   $('day').value=day;
   const t=$('dtag');t.className='daytag'+(day>TODAY?' fc':'');
-  t.textContent=(day>TODAY?'預測':day===TODAY?'今日':'歷史')+'・交割日 '+md(addBiz(day,2));
+  t.textContent=(day>TODAY?'預估':day===TODAY?'今日':'歷史')+'・交割日 '+md(addBiz(day,2));
 }
 function calc(){
   const c=C(),rows=rowsOf(c),x=buyOn(c,rows,day),p=x.prev;
@@ -411,8 +421,8 @@ $('ltab').onclick=e=>{const tr=e.target.closest('tr[data-d]');if(tr)go(tr.datase
 $('clr').onclick=()=>ask('clear');
 $('hol').value=holStr;
 $('hol').onchange=e=>{setHol(e.target.value.trim());holAt=Date.now();try{localStorage.setItem(HK,holStr);localStorage.setItem(HK+'-at',holAt)}catch(x){}if(col)col.doc('_settings').set({holidays:holStr}).catch(()=>{});else persist(null);fillForm();calc()};
-$('shot').onclick=()=>{document.body.classList.add('shot');window.scrollTo(0,0)};
-$('exit').onclick=()=>document.body.classList.remove('shot');
+$('shot').onclick=()=>{document.body.classList.add('shot');window.scrollTo(0,0);fitCard()};
+$('exit').onclick=()=>{document.body.classList.remove('shot');fitCard()};
 $('client').onchange=e=>{cur=e.target.value;saveCur();$('ask').hidden=true;render()};
 $('addC').onclick=()=>{const n=newClient('客戶 '+(clients.length+1));clients.push(n);cur=n.id;saveCur();persist(n);render();ask('rename')};
 $('renC').onclick=()=>ask('rename');
