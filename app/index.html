@@ -128,7 +128,7 @@ body.shot .exit{display:block;text-align:center;margin-top:14px}
 
     <section class="panel" id="ledger">
       <h2>客戶資料（所有交易日共用）</h2>
-      <div class="f"><label for="bal">銀行餘額</label><small>今天的銀行餘額，每一列都用它計算</small><input id="bal" inputmode="numeric" placeholder="0"></div>
+      <div class="f"><label for="bal">銀行餘額</label><small>今天的銀行餘額（也會記到今天這一列）</small><input id="bal" inputmode="numeric" placeholder="0"></div>
       <div class="f"><label for="short">缺款</label><small>顯示在客戶卡片上方</small><input id="short" inputmode="numeric" placeholder="0"></div>
       <div class="f" style="border-bottom:0"><label for="sub">複委託市值</label><small>每日 13:00 後更新，顯示在客戶卡片上方</small><input id="sub" inputmode="numeric" placeholder="0"></div>
 
@@ -144,7 +144,8 @@ body.shot .exit{display:block;text-align:center;margin-top:14px}
       <div class="f"><label for="xg">興櫃（C）</label><small>要付填負數、會收填正數</small><input id="xg" inputmode="numeric" placeholder="0"></div>
       <div class="f"><label for="self">自付款（D）</label><small>從券商系統抄，客戶要付填負數</small><input id="self" inputmode="numeric" placeholder="0"></div>
       <div class="f"><label for="t5">T5（E）</label><small>從券商系統抄借款金額；沒用 T5 請留空</small><input id="t5" inputmode="numeric" placeholder="沒有"></div>
-      <div class="f"><label for="stuck">卡住的錢（F）</label><small>只填當天新增的（減少填負數）；會自動累加，直到某天沒 T5 也沒填這格才歸零</small><input id="stuck" inputmode="numeric" placeholder="0"></div>
+      <div class="f"><label for="stuck">卡住的錢（F）</label><small>當天的金額（和 Excel 的 F 欄一樣）；同一個 T5 循環會自動累加到 M</small><input id="stuck" inputmode="numeric" placeholder="0"></div>
+      <div class="f"><label for="dbank">當日銀行餘額</label><small>今天會自動帶入；補登過去日子才需要填</small><input id="dbank" inputmode="numeric" placeholder="用今天的"></div>
       <div class="f" style="border-bottom:0"><label for="memo">備註</label><small>只有自己看得到</small><input id="memo" style="text-align:left" placeholder="例：2344券"></div>
       <div class="bar"><button class="ghost" id="clr">刪除這個交易日的紀錄</button></div>
 
@@ -170,7 +171,8 @@ body.shot .exit{display:block;text-align:center;margin-top:14px}
 <script>
 {
 const $=id=>document.getElementById(id);
-const F=['xg','self','t5','stuck','memo'];      // 每個交易日
+const F=['xg','self','t5','stuck','memo'];      // 每個交易日（決定是否為一列）
+const DF=[...F,'dbank'];                         // 交易日表單上的所有欄位
 const TF=['bal','short','sub'];                 // 客戶共用
 const N=v=>{const n=parseFloat(String(v??'').replace(/[,\s]/g,''));return isFinite(n)?n:0};
 const fmt=n=>(n<0?'-':'')+Math.round(Math.abs(n)).toLocaleString('zh-TW');
@@ -211,37 +213,47 @@ const live=()=>clients.filter(c=>!c.deletedAt);
 function C(){return live().find(c=>c.id===cur)||live()[0]}
 function rec(c,d){const r=c.days[d];return r&&!r.del?r:null}
 
-// 依交易日順序計算每一列（卡住的錢在連續 T5 時累加）
-function rowsOf(c,extra){
-  const bal=N(c.top&&c.top.bal);
+// 依交易日順序計算每一列
+// H = C + D，I = C + D + F（當天的 F）
+// T5 循環：沒 T5 且 F 空白的那一列結束循環；Fc = 循環內到這一列為止的 F 合計
+function rowsOf(c){
   const has=d=>{const r=c.days[d];return r&&!r.del&&F.some(k=>r[k]!==''&&r[k]!=null)};
-  const ds=Object.keys(c.days).filter(has);
-  if(extra&&!ds.includes(extra))ds.push(extra);
-  ds.sort();
+  const ds=Object.keys(c.days).filter(has).sort();
   let acc=0;const out=[];
   for(const d of ds){
     const r=rec(c,d)||{};
     const C=N(r.xg),D=N(r.self),E=N(r.t5),Fn=N(r.stuck),t5=E>0;
-    // 沒 T5 且沒有填卡住的錢 → T5 循環結束，累加歸零；其餘情況持續累加（可填負數表示減少）
     const ended=!t5&&(r.stuck===''||r.stuck==null);
-    const chained=!ended&&acc!==0;
     const Fc=ended?0:acc+Fn;acc=Fc;
-    const H=C+D,I=C+D+Fc;
-    const L=t5?H:bal+H, M=t5?I+Fc:bal+I;
-    out.push({d,r,C,D,E,Fn,Fc,t5,chained,H,I,L,M,bal,empty:!has(d)});
+    out.push({d,r,C,D,E,Fn,Fc,t5,ended,H:C+D,I:C+D+Fn});
   }
   return out;
+}
+// 某一天的銀行餘額：當天有記錄就用當天的；今天以後用目前輸入的；過去沒記錄則用更早最近一次的
+function bankOn(c,d){
+  const v=k=>{const r=c.days[k];return r&&!r.del&&r.dbank!==''&&r.dbank!=null?N(r.dbank):null};
+  if(v(d)!==null)return v(d);
+  if(d>=TODAY)return N(c.top.bal);
+  const k=Object.keys(c.days).filter(x=>x<d&&v(x)!==null).sort().pop();
+  return k?v(k):N(c.top.bal);
+}
+// 交易日 d 的可買進：用前一個交易日那一列
+// L = 銀行餘額 + H(前一日)；M = 銀行餘額 + I(前一日) + 同循環更早的 F = 銀行餘額 + H(前一日) + Fc(前一日)
+function buyOn(c,rows,d){
+  const prev=rows.filter(x=>x.d<d).pop()||null;
+  const bank=bankOn(c,d);
+  const H=prev?prev.H:0,Fc=prev?prev.Fc:0;
+  return{d,prev,bank,L:bank+H,M:bank+H+Fc,useT5:!!prev&&!prev.ended&&(prev.t5||prev.Fc!==0)};
 }
 const amt=v=>v<0?'需補 '+fmt(-v):fmt(v);
 
 function card(){
   const c=C(),box=$('cc');box.innerHTML='';
   const h=document.createElement('h3');h.textContent=(c.name||'客戶')+' 可用資金';box.appendChild(h);
-  const all=rowsOf(c).filter(x=>!x.empty);
-  const past=all.filter(x=>x.d<=TODAY).slice(-3);
-  const fut=all.find(x=>x.d>TODAY);
-  const rows=past.concat(fut?[fut]:[]);
-  const last=Math.max(c.top.updatedAt||0,...rows.map(x=>x.r.updatedAt||0));
+  const rowsAll=rowsOf(c);
+  const base=isBiz(parse(TODAY))?TODAY:addBiz(TODAY,-1);
+  const rows=[addBiz(base,-2),addBiz(base,-1),base,addBiz(base,1)].map(d=>buyOn(c,rowsAll,d));
+  const last=Math.max(c.top.updatedAt||0,...rowsAll.map(x=>x.r.updatedAt||0));
   const w=document.createElement('div');w.className='when';
   w.textContent=last>1e12?'更新時間 '+new Date(last).toLocaleString('zh-TW',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'';
   box.appendChild(w);
@@ -249,12 +261,11 @@ function card(){
   const tv=k=>c.top[k]!==''&&c.top[k]!=null?fmt(N(c.top[k])):'—';
   [['銀行餘額',tv('bal')],['缺款',tv('short')],['複委託市值',tv('sub')]].forEach(([k,v])=>{const d=document.createElement('div');d.textContent=k;const b=document.createElement('b');b.className='num';b.textContent=v;d.appendChild(b);kv.appendChild(d)});
   box.appendChild(kv);
-  if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent='尚無交易日紀錄';box.appendChild(e);return}
   let html='<table><thead><tr><th class="dt">交易日</th><th class="dt">交割日</th><th>有 T5<br>當日可買進</th><th>沒 T5<br>當日可買進</th></tr></thead><tbody>';
   rows.forEach(x=>{
     const fc=x.d>TODAY;
     const cell=(v,on)=>`<td class="num ${on?'on':'off'}${on&&v<0?' neg':''}">${v<0?'<small>需補</small>'+fmt(-v):fmt(v)}</td>`;
-    html+=`<tr class="${fc?'fc':''}"><td class="dt">${mds(x.d)}${fc?'<small>明日預測</small>':x.d===TODAY?'<small>今日</small>':''}</td><td class="dt">${mds(addBiz(x.d,2))}</td>${cell(x.L,x.t5)}${cell(x.M,!x.t5)}</tr>`;
+    html+=`<tr class="${fc?'fc':''}"><td class="dt">${mds(x.d)}${fc?'<small>明日預測</small>':x.d===TODAY?'<small>今日</small>':''}</td><td class="dt">${mds(addBiz(x.d,2))}</td>${cell(x.L,x.useT5)}${cell(x.M,!x.useT5)}</tr>`;
   });
   html+='</tbody></table><div class="leg"><i></i>色塊為當日適用的可買進金額</div><div class="foot">試算僅供參考，實際以券商系統為準。</div>';
   box.insertAdjacentHTML('beforeend',html);
@@ -267,33 +278,34 @@ function renderList(){
 const showVal=(k,v)=>v===''||v==null?'':k==='memo'?v:fmt(N(v));
 function fillForm(){
   const c=C(),r=rec(c,day)||{};
-  F.forEach(k=>{if(document.activeElement!==$(k))$(k).value=showVal(k,r[k])});
+  DF.forEach(k=>{if(document.activeElement!==$(k))$(k).value=showVal(k,r[k])});
   TF.forEach(k=>{if(document.activeElement!==$(k))$(k).value=showVal(k,c.top[k])});
   $('day').value=day;
   const t=$('dtag');t.className='daytag'+(day>TODAY?' fc':'');
   t.textContent=(day>TODAY?'預測':day===TODAY?'今日':'歷史')+'・交割日 '+md(addBiz(day,2));
 }
 function calc(){
-  const c=C(),all=rowsOf(c,day),x=all.find(y=>y.d===day);
+  const c=C(),rows=rowsOf(c),x=buyOn(c,rows,day),p=x.prev;
+  const me=rows.find(y=>y.d===day);
   $('rT5').textContent=amt(x.L);$('rNo').textContent=amt(x.M);
-  $('cT5').classList.toggle('on',x.t5);$('cNo').classList.toggle('on',!x.t5);
-  $('sT5').textContent=x.t5?'L ＝ H':'L ＝ 銀行餘額 ＋ H';
-  $('sNo').textContent=x.t5?'M ＝ I ＋ F':'M ＝ 銀行餘額 ＋ I';
+  $('cT5').classList.toggle('on',x.useT5);$('cNo').classList.toggle('on',!x.useT5);
+  $('sT5').textContent='L ＝ 銀行餘額 ＋ H（前一交易日）';
+  $('sNo').textContent='M ＝ 銀行餘額 ＋ I（前一交易日）＋ 循環中更早的 F';
   const lines=[
-    ['興櫃（C）',x.C],['自付款（D）',x.D],
-    ['T5（E）',x.t5?fmt(x.E):'沒有使用 T5'],
-    ['卡住的錢（F）'+(x.chained?`＝ 前一日 ${fmt(x.Fc-x.Fn)} ＋ 今日 ${fmt(x.Fn)}`:''),x.Fc],
-    ['H ＝ C ＋ D',x.H,1],['I ＝ C ＋ D ＋ F',x.I,1],
-    ...(x.t5?[]:[['銀行餘額（今天）',x.bal]]),
-    [x.t5?'有 T5：L ＝ H':'沒 T5：L ＝ 銀行餘額 ＋ H',x.L,1],
-    [x.t5?'有 T5：M ＝ I ＋ F':'沒 T5：M ＝ 銀行餘額 ＋ I',x.M,1]];
-  $('formula').innerHTML=lines.map(([k,v,b])=>`<div${b?' class="tot"':''}><span>${k}</span><span class="num">${typeof v==='number'?fmt(v):v}</span></div>`).join('');
-  const rows=all.filter(y=>!y.empty||y.d===day).slice(-15);
+    ['這一列：H ＝ C ＋ D',me?me.H:0],['這一列：I ＝ C ＋ D ＋ F',me?me.I:0],
+    ['這一列：T5 循環卡住的錢累計',me?me.Fc:0],
+    [p?`前一交易日 ${md(p.d)}：H`:'沒有前一交易日的紀錄',p?p.H:0,1],
+    ...(p?[[`前一交易日 ${md(p.d)}：卡住的錢累計${p.ended?'（循環已結束）':''}`,p.Fc]]:[]),
+    [`${md(day)} 的銀行餘額`,x.bank],
+    ['L ＝ 銀行餘額 ＋ H',x.L,1],['M ＝ 銀行餘額 ＋ H ＋ 卡住的錢累計',x.M,1]];
+  $('formula').innerHTML=lines.map(([k,v,b])=>`<div${b?' class="tot"':''}><span>${k}</span><span class="num">${fmt(v)}</span></div>`).join('');
+  const list=rows.slice();if(!me)list.push({d:day,r:{},C:0,D:0,E:0,Fn:0,Fc:0,t5:false,H:0,I:0,blank:1});
+  list.sort((a,b)=>a.d<b.d?-1:1);
+  const show=list.slice(-15);
   const td=(v,cls='')=>`<td class="${cls}${v<0?' n':''}">${fmt(v)}</td>`;
   $('ltab').innerHTML='<thead><tr><th>交易日</th><th>交割日</th><th>興櫃</th><th>自付款</th><th>T5</th><th>卡住的錢</th><th>H 有T5可用</th><th>I 沒T5可用</th><th>L 有T5可買進</th><th>M 沒T5可買進</th><th>備註</th></tr></thead><tbody>'+
-    rows.map(y=>`<tr data-d="${y.d}" class="${y.d===day?'cur':''}"><td>${md(y.d)}</td><td>${md(addBiz(y.d,2))}</td>${td(y.C)}${td(y.D)}<td>${y.t5?fmt(y.E):'X'}</td>${td(y.Fc)}${td(y.H)}${td(y.I)}${td(y.L,y.t5?'on':'')}${td(y.M,y.t5?'':'on')}<td></td></tr>`).join('')+'</tbody>';
-  // 備註是自由文字，用 textContent 放入
-  [...$('ltab').querySelectorAll('tbody tr')].forEach((tr,i)=>{tr.lastElementChild.textContent=rows[i].r.memo||''});
+    show.map(y=>{const b=buyOn(c,rows,y.d);return `<tr data-d="${y.d}" class="${y.d===day?'cur':''}"><td>${md(y.d)}</td><td>${md(addBiz(y.d,2))}</td>${td(y.C)}${td(y.D)}<td>${y.t5?fmt(y.E):'X'}</td><td class="${y.Fn<0?'n':''}">${y.r.stuck===''||y.r.stuck==null?'':fmt(y.Fn)}</td>${td(y.H)}${td(y.I)}${td(b.L,b.useT5?'on':'')}${td(b.M,b.useT5?'':'on')}<td></td></tr>`}).join('')+'</tbody>';
+  [...$('ltab').querySelectorAll('tbody tr')].forEach((tr,i)=>{tr.lastElementChild.textContent=show[i].r.memo||''});
   card();
 }
 function render(){renderList();fillForm();calc()}
@@ -320,13 +332,15 @@ function persist(c){
 function saveCur(){try{localStorage.setItem(CK,cur)}catch(e){}}
 
 const clean=(k,v)=>k==='memo'?v.slice(0,200):v.replace(/[^\d.,-]/g,'');
-F.forEach(k=>{
+DF.forEach(k=>{
   $(k).addEventListener('input',e=>{const c=C();const base=c.days[day]&&!c.days[day].del?c.days[day]:{};c.days={...c.days,[day]:{...base,[k]:clean(k,e.target.value),updatedAt:Date.now()}};calc();persist(c)});
 });
 TF.forEach(k=>{
-  $(k).addEventListener('input',e=>{const c=C();c.top={...c.top,[k]:clean(k,e.target.value),updatedAt:Date.now()};calc();persist(c)});
+  $(k).addEventListener('input',e=>{const c=C();const v=clean(k,e.target.value),now=Date.now();c.top={...c.top,[k]:v,updatedAt:now};
+    if(k==='bal'){const b=c.days[TODAY]&&!c.days[TODAY].del?c.days[TODAY]:{};c.days={...c.days,[TODAY]:{...b,dbank:v,updatedAt:now}}}
+    calc();persist(c)});
 });
-[...F,...TF].filter(k=>k!=='memo').forEach(k=>$(k).addEventListener('blur',e=>{if(e.target.value!=='')e.target.value=fmt(N(e.target.value))}));
+[...DF,...TF].filter(k=>k!=='memo').forEach(k=>$(k).addEventListener('blur',e=>{if(e.target.value!=='')e.target.value=fmt(N(e.target.value))}));
 const go=d=>{if(d){day=d;fillForm();calc()}};
 $('day').onchange=e=>go(e.target.value);
 $('prev').onclick=()=>go(shift(day,-1));
