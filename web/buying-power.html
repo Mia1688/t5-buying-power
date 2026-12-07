@@ -1,7 +1,7 @@
 <title>當日可買進金額</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2300a86b'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='30' fill='%23fff'%3ET5%3C/text%3E%3Crect x='16' y='48' width='32' height='4' rx='2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffc300'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='30' fill='%231a1400'%3ET5%3C/text%3E%3Crect x='16' y='48' width='32' height='4' rx='2' fill='%231a1400'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="theme-color" content="#00a86b">
+<meta name="theme-color" content="#ffc300">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=Noto+Sans+TC:wght@400;600;800&display=swap" rel="stylesheet">
@@ -12,7 +12,7 @@
    COLOUR white ground, black ink, emerald for the applicable amount, pale pink for 自付 and warnings
    TYPE Schibsted Grotesk 800 for figures + Noto Sans TC for text
    LAYOUT laptop: client card left, day inputs + breakdown right. phone: card first (screenshot), then inputs */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0a0a0a,#e8f5ee);--mute:light-dark(#555,#9fb8aa);--em:light-dark(#00a86b,#00c27c);--emInk:light-dark(#fff,#04140d);--pink:light-dark(#ffd6e0,#4a1f2b);--stuck:light-dark(#9aa7a0,#4d6357);--red:light-dark(#c8102e,#ff6b81);--line:light-dark(#d9d9d9,#1f3a2c);--panel:light-dark(#f4faf7,#0a2218)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14120c);--ink:light-dark(#0a0a0a,#f3eedf);--mute:light-dark(#555,#b5ad97);--em:light-dark(#ffc300,#ffd23f);--emInk:light-dark(#1a1400,#1a1400);--emText:light-dark(#8a6400,#ffd23f);--pink:light-dark(#ffd6e0,#4a1f2b);--stuck:light-dark(#a8a294,#5e5848);--red:light-dark(#c8102e,#ff6b81);--line:light-dark(#d9d9d9,#3a3424);--panel:light-dark(#fbf8ef,#1f1b10)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei","PingFang TC","Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -31,7 +31,7 @@ button.ghost{border-color:var(--line)}
 button.pri{background:var(--ink);color:var(--bg)}
 .sync{font-size:13px;color:var(--mute)}
 .ver{font-size:13px;color:var(--mute);margin-top:2px}
-.ver a{color:var(--em);font-weight:700}
+.ver a{color:var(--emText);font-weight:700}
 .grid{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:28px;margin-top:18px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
 
@@ -47,14 +47,14 @@ button.pri{background:var(--ink);color:var(--bg)}
 .cc .kv div:first-child b{font-size:24px}
 .cc table{width:100%;border-collapse:separate;border-spacing:0 6px;margin-top:12px}
 .cc th{font-size:15px;color:#555;font-weight:600;text-align:right;padding:0 8px;line-height:1.15;vertical-align:bottom}
-.cc th .hk{display:block;color:#0a0a0a;font-weight:800;white-space:nowrap;font-size:2.03em;line-height:1.1;margin-bottom:1px}
+.cc th .hk{display:block;color:#333;font-weight:400;white-space:nowrap;font-size:2.1em;line-height:1.1;margin-bottom:1px}
 .cc th.dt{text-align:left;padding:0 4px 0 0}
 .cc td{padding:9px 7px;text-align:right;font-size:18px;font-weight:800;border-radius:8px}
 .cc td.dt{text-align:left;font-size:15px;font-weight:700;padding:9px 4px 9px 0;white-space:nowrap;border-radius:0}
 .cc td small.wd{display:inline;font-size:.75em;color:inherit;margin-left:2px}
 .cc td.num small{display:block;font-size:12px;font-weight:600;color:inherit;opacity:.85}
-.cc td.on{background:#00a86b;color:#fff}
-.cc td.on.neg{background:#c8102e}
+.cc td.on{background:#ffc300;color:#1a1400}
+.cc td.on.neg{background:#c8102e;color:#fff}
 .cc td.off{color:#8a8a8a;font-weight:600}
 .cc tr.past td{color:#b4b4b4;font-weight:600;font-size:16px;padding-top:4px;padding-bottom:4px;background:none}
 .cc tr.past td small{color:#c4c4c4}
@@ -63,13 +63,13 @@ button.pri{background:var(--ink);color:var(--bg)}
 .cc td.dt .dl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
 .cc tr.now td.dt .dl{font-size:21px}
 .cc tr.fc td.dt .dl{font-size:19px}
-.cc td.dt i{display:inline-block;font-style:normal;font-size:14px;line-height:1.5;font-weight:800;padding:0 7px;border-radius:5px;background:#00a86b;color:#fff}
-.cc tr.fc td.dt i{background:#fff;color:#00804f;box-shadow:inset 0 0 0 1.5px #00a86b}
-.cc tr.fc td.on{background:#e6f6ef;color:#00804f;box-shadow:inset 0 0 0 2px #00a86b}
+.cc td.dt i{display:inline-block;font-style:normal;font-size:14px;line-height:1.5;font-weight:800;padding:0 7px;border-radius:5px;background:#ffc300;color:#1a1400}
+.cc tr.fc td.dt i{background:#fff;color:#7a5800;box-shadow:inset 0 0 0 1.5px #e6a800}
+.cc tr.fc td.on{background:#fff6d1;color:#5c4200;box-shadow:inset 0 0 0 2px #e6a800}
 .cc tr.fc td.on.neg{background:#fdecee;color:#c8102e;box-shadow:inset 0 0 0 2px #c8102e}
 .cc .st{display:none}
 .cc .leg{display:flex;align-items:center;gap:8px;font-size:14px;color:#555;margin-top:6px}
-.cc .leg i{width:14px;height:14px;border-radius:3px;background:#00a86b;display:inline-block;flex:none}
+.cc .leg i{width:14px;height:14px;border-radius:3px;background:#ffc300;display:inline-block;flex:none}
 .cc .foot{font-size:13px;color:#777;margin-top:10px;border-top:1px solid #eee;padding-top:8px}
 .cc .empty{color:#777;padding:24px 0;text-align:center;font-size:15px}
 @media(max-width:440px){
@@ -237,15 +237,15 @@ const fmt=n=>(n<0?'-':'')+Math.round(Math.abs(n)).toLocaleString('zh-TW');
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
-const mds=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}<small class="wd">${'日一二三四五六'[d.getDay()]}</small>`};
-const md=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）`};
+const mds=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}<small class="wd">(${'日一二三四五六'[d.getDay()]})</small>`};
+const md=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}(${'日一二三四五六'[d.getDay()]})`};
 let hol=new Set(),holStr='2027-01-01',holAt=0;
 const isBiz=d=>d.getDay()!==0&&d.getDay()!==6&&!hol.has(iso(d));
 const addBiz=(s,n)=>{const d=parse(s),step=n<0?-1:1;let k=0;while(k<Math.abs(n)){d.setDate(d.getDate()+step);if(isBiz(d))k++}return iso(d)};
 const shift=addBiz;
 const TODAY=iso(new Date());
 // 版本號：改公式或功能時遞增，build.sh 會同步寫入 VERSION 檔
-const VER='2.2.2',VERDATE='2026-12-07';
+const VER='2.3.0',VERDATE='2026-12-07';
 {const v=document.getElementById('ver');v.textContent='版本 v'+VER+'（'+VERDATE+'）'}
 // exe 與手機網頁：檢查 GitHub 上是否有新版本
 if(!(window.claude&&window.claude.use)||location.protocol==='http:'){
