@@ -27,6 +27,8 @@ button:hover{background:var(--panel)}
 button.ghost{border-color:var(--line)}
 button.pri{background:var(--ink);color:var(--bg)}
 .sync{font-size:13px;color:var(--mute)}
+.ver{font-size:13px;color:var(--mute);margin-top:2px}
+.ver a{color:var(--em);font-weight:700}
 .grid{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:28px;margin-top:18px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
 
@@ -111,7 +113,7 @@ body.shot .exit{display:block;text-align:center;margin-top:14px}
 
 <div class="band"><div class="wrap">
   <div class="top">
-    <div><h1>當日可買進金額</h1><div class="sync" id="sync">載入中…</div></div>
+    <div><h1>當日可買進金額</h1><div class="ver" id="ver"></div><div class="sync" id="sync">載入中…</div></div>
     <div class="bar">
       <select id="client" aria-label="客戶"></select>
       <button class="ghost" id="addC">＋客戶</button>
@@ -188,6 +190,21 @@ const isBiz=d=>d.getDay()!==0&&d.getDay()!==6&&!hol.has(iso(d));
 const addBiz=(s,n)=>{const d=parse(s),step=n<0?-1:1;let k=0;while(k<Math.abs(n)){d.setDate(d.getDate()+step);if(isBiz(d))k++}return iso(d)};
 const shift=addBiz;
 const TODAY=iso(new Date());
+// 版本號：改公式或功能時遞增，build.sh 會同步寫入 VERSION 檔
+const VER='2.0.0',VERDATE='2026-12-07';
+{const v=document.getElementById('ver');v.textContent='版本 v'+VER+'（'+VERDATE+'）'}
+// exe 與手機網頁：檢查 GitHub 上是否有新版本
+if(!(window.claude&&window.claude.use)||location.protocol==='http:'){
+  fetch('https://raw.githubusercontent.com/Mia1688/t5-buying-power/main/VERSION',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+    const nv=t.trim();if(!/^\d+\.\d+\.\d+$/.test(nv))return;
+    const a=nv.split('.').map(Number),b=VER.split('.').map(Number);
+    const newer=a[0]-b[0]||a[1]-b[1]||a[2]-b[2];
+    if(newer>0){const v=document.getElementById('ver');v.append('・');const l=document.createElement('a');
+      const exe=location.protocol==='http:';
+      l.href=exe?'https://github.com/Mia1688/t5-buying-power/raw/main/T5-buying-power.exe':location.pathname+'?v='+nv;
+      l.textContent='有新版本 v'+nv+(exe?'，按此下載':'，按此更新');v.appendChild(l)}
+  }).catch(()=>{});
+}
 const LK='bp-t5-local',CK='bp-t5-cur',HK='bp-t5-hol';
 function setHol(s){holStr=s||'';hol=new Set(holStr.split(/[,，、\s]+/).filter(Boolean));const el=document.getElementById('hol');if(el&&document.activeElement!==el)el.value=holStr}
 try{const h=localStorage.getItem(HK);if(h!=null)holStr=h;holAt=+localStorage.getItem(HK+'-at')||0}catch(e){}

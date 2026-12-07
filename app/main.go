@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -18,6 +19,11 @@ import (
 var page []byte
 
 const addr = "127.0.0.1:18765"
+
+//go:embed VERSION
+var versionRaw string
+
+var version = strings.TrimSpace(versionRaw)
 
 var mu sync.Mutex
 
@@ -90,7 +96,7 @@ func main() {
 		}
 	})
 
-	fmt.Println("T5 當日可買進金額 已啟動")
+	fmt.Println("T5 當日可買進金額 v" + version + " 已啟動")
 	fmt.Println("網址：", url)
 	fmt.Println("資料檔：", dataPath())
 	fmt.Println("使用期間請保持這個視窗開著；關閉視窗即結束程式。")
