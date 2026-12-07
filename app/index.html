@@ -61,7 +61,7 @@ button.pri{background:var(--ink);color:var(--bg)}
 .cc td.dt .dl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
 .cc tr.now td.dt .dl{font-size:21px}
 .cc tr.fc td.dt .dl{font-size:19px}
-.cc td.dt i{display:inline-block;font-style:normal;font-size:14px;line-height:1.5;font-weight:800;padding:0;width:calc(4em + 12px);text-align:center;flex:none;border-radius:5px;background:#ffc300;color:#1a1400}
+.cc td.dt i{display:inline-block;font-style:normal;font-size:14px;line-height:1.5;font-weight:400;padding:0;width:calc(4em + 12px);text-align:center;flex:none;border-radius:5px;background:#ffc300;color:#1a1400}
 .cc tr.fc td.dt i{background:#fff;color:#0a0a0a;box-shadow:inset 0 0 0 1.5px #e6a800}
 .cc tr.fc td.on{background:#fff6d1;color:#0a0a0a;box-shadow:inset 0 0 0 2px #e6a800}
 .cc tr.fc td.on.neg{background:#fdecee;color:#c8102e;box-shadow:inset 0 0 0 2px #c8102e}
@@ -243,7 +243,7 @@ const addBiz=(s,n)=>{const d=parse(s),step=n<0?-1:1;let k=0;while(k<Math.abs(n))
 const shift=addBiz;
 const TODAY=iso(new Date());
 // 版本號：改公式或功能時遞增，build.sh 會同步寫入 VERSION 檔
-const VER='2.3.2',VERDATE='2026-12-07';
+const VER='2.3.3',VERDATE='2026-12-07';
 {const v=document.getElementById('ver');v.textContent='版本 v'+VER+'（'+VERDATE+'）'}
 // exe 與手機網頁：檢查 GitHub 上是否有新版本
 if(!(window.claude&&window.claude.use)||location.protocol==='http:'){
