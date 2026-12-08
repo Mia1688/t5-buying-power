@@ -87,6 +87,7 @@ button.pri{background:var(--ink);color:var(--bg)}
 .cc td.dt{padding-right:2px}
 .cc tr.past td{font-size:14px}
 .cc tr.now td,.cc tr.fc td{font-size:18px;padding:6px 4px}
+.cc tr.now td.dt,.cc tr.fc td.dt{padding-left:0}
 .cc tr.now td.dt,.cc tr.fc td.dt{font-size:12px}
 .cc tr.now td.dt .dl{font-size:17px}
 .cc tr.fc td.dt .dl{font-size:17px}
@@ -245,7 +246,7 @@ const addBiz=(s,n)=>{const d=parse(s),step=n<0?-1:1;let k=0;while(k<Math.abs(n))
 const shift=addBiz;
 const TODAY=iso(new Date());
 // 版本號：改公式或功能時遞增，build.sh 會同步寫入 VERSION 檔
-const VER='2.3.7',VERDATE='2026-12-07';
+const VER='2.3.8',VERDATE='2026-12-08';
 {const v=document.getElementById('ver');v.textContent='版本 v'+VER+'（'+VERDATE+'）'}
 // exe 與手機網頁：檢查 GitHub 上是否有新版本
 if(!(window.claude&&window.claude.use)||location.protocol==='http:'){
@@ -314,11 +315,18 @@ function bankOn(c,d){
   return k?v(k):N(c.top.bal);
 }
 // 交易日 d 的可買進：用前一個交易日那一列
+// 預估日的銀行餘額會先扣掉在那天之前交割的款項
 // L = 銀行餘額 + H(前一日)；M = 銀行餘額 + I(前一日) + 同循環更早的 F = 銀行餘額 + H(前一日) + Fc(前一日)
 function buyOn(c,rows,d){
   const prev=rows.filter(x=>x.d<d).pop()||null;
-  const bank=bankOn(c,d);
-  const H=prev?prev.H:0,Fc=prev?prev.Fc:0;
+  let bank=bankOn(c,d);
+  // 未來日子（還沒有那天的銀行餘額）：今天的餘額 − 從明天到那天之間會交割扣款的 H
+  const rd=c.days[d];
+  if(d>TODAY&&!(rd&&!rd.del&&rd.dbank!==''&&rd.dbank!=null)){
+    for(const y of rows){const s=addBiz(y.d,2);if(s>TODAY&&s<=d&&y.d<d)bank+=y.H}
+  }
+  // 前一列的款項若在 d 當天或之前就已交割，已經反映在銀行餘額裡，不再重複扣
+  const H=prev&&addBiz(prev.d,2)>d?prev.H:0,Fc=prev?prev.Fc:0;
   return{d,prev,bank,L:bank+H,M:bank+H+Fc,useT5:!!prev&&!prev.ended&&(prev.t5||prev.Fc!==0)};
 }
 const cm=t=>String(t).replace(/,/g,'<span class="cm">,</span>');
