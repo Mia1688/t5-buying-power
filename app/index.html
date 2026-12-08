@@ -244,7 +244,7 @@ const addBiz=(s,n)=>{const d=parse(s),step=n<0?-1:1;let k=0;while(k<Math.abs(n))
 const shift=addBiz;
 const TODAY=iso(new Date());
 // 版本號：改公式或功能時遞增，build.sh 會同步寫入 VERSION 檔
-const VER='2.3.9',VERDATE='2026-12-08';
+const VER='2.4.0',VERDATE='2026-12-08';
 {const v=document.getElementById('ver');v.textContent='版本 v'+VER+'（'+VERDATE+'）'}
 // exe 與手機網頁：檢查 GitHub 上是否有新版本
 if(!(window.claude&&window.claude.use)||location.protocol==='http:'){
@@ -307,6 +307,7 @@ function rowsOf(c){
 // 交易日 d 的可買進
 // 銀行餘額取自 asOf 那天（d 當天有記錄就是 d；今天以後用今天；過去沒記錄就用更早最近一次）
 // 可買進 = 該餘額 + 交易日在 d 之前、交割日在 asOf 之後（還沒反映在餘額裡）的 H
+//          + 交割日剛好是 asOf 的收款（當天賣出款記餘額時還沒入帳）
 // 每天都有記錄時就是 Excel 的 L = 銀行餘額 + H(前一日)；M 再加上 Fc(前一日)
 function buyOn(c,rows,d){
   const prev=rows.filter(x=>x.d<d).pop()||null;
@@ -315,7 +316,8 @@ function buyOn(c,rows,d){
   if(v(d)!==null){bank=v(d);asOf=d}
   else if(d>=TODAY){bank=N(c.top.bal);asOf=TODAY}
   else{const k=Object.keys(c.days).filter(x=>x<d&&v(x)!==null).sort().pop();if(k){bank=v(k);asOf=k}else{bank=N(c.top.bal);asOf=d}}
-  let H=0;for(const y of rows)if(y.d<d&&addBiz(y.d,2)>asOf)H+=y.H;
+  // 當天交割的收款（H 為正）記餘額時通常還沒入帳 → 也加進去；當天交割的付款視為已扣
+  let H=0;for(const y of rows){if(y.d>=d)continue;const st=addBiz(y.d,2);if(st>asOf||(st===asOf&&y.H>0))H+=y.H}
   const Fc=prev?prev.Fc:0;
   return{d,prev,bank,asOf,H,L:bank+H,M:bank+H+Fc,useT5:!!prev&&!prev.ended&&(prev.t5||prev.Fc!==0)};
 }
@@ -379,7 +381,7 @@ function calc(){
     [p?`前一交易日 ${md(p.d)}：H`:'沒有前一交易日的紀錄',p?p.H:0],
     ...(p?[[`前一交易日 ${md(p.d)}：卡住的錢累計${p.ended?'（循環已結束）':''}`,p.Fc]]:[]),
     [`銀行餘額（${md(x.asOf)}${x.asOf===day?'':'，借用最近一次記錄'}）`,x.bank],
-    [`尚未交割、還沒反映在銀行餘額的 H 合計`,x.H,1],
+    [`還沒反映在銀行餘額的 H 合計（未交割＋當天未入帳的收款）`,x.H,1],
     ['L ＝ 銀行餘額 ＋ H',x.L,1],['M ＝ 銀行餘額 ＋ H ＋ 卡住的錢累計',x.M,1]];
   $('formula').innerHTML=lines.map(([k,v,b])=>`<div${b?' class="tot"':''}><span>${k}</span><span class="num">${fmt(v)}</span></div>`).join('');
   const list=rows.slice();if(!me)list.push({d:day,r:{},C:0,D:0,E:0,Fn:0,Fc:0,t5:false,H:0,I:0,blank:1});
