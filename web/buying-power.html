@@ -246,7 +246,7 @@ const addBiz=(s,n)=>{const d=parse(s),step=n<0?-1:1;let k=0;while(k<Math.abs(n))
 const shift=addBiz;
 const TODAY=iso(new Date());
 // 版本號：改公式或功能時遞增，build.sh 會同步寫入 VERSION 檔
-const VER='2.4.0',VERDATE='2026-12-08';
+const VER='2.4.1',VERDATE='2026-12-09';
 {const v=document.getElementById('ver');v.textContent='版本 v'+VER+'（'+VERDATE+'）'}
 // exe 與手機網頁：檢查 GitHub 上是否有新版本
 if(!(window.claude&&window.claude.use)||location.protocol==='http:'){
@@ -332,7 +332,8 @@ function card(){
   const rowsAll=rowsOf(c);
   const base=isBiz(parse(TODAY))?TODAY:addBiz(TODAY,-1);
   const rows=[addBiz(base,-2),addBiz(base,-1),base,addBiz(base,1)].map(d=>buyOn(c,rowsAll,d));
-  const last=Math.max(c.top.updatedAt||0,...rowsAll.map(x=>x.r.updatedAt||0));
+  // 任何一天的任何欄位（含當日銀行餘額）有改動都算
+  const last=Math.max(c.top.updatedAt||0,...Object.values(c.days).filter(r=>r&&!r.del).map(r=>r.updatedAt||0));
   const w=document.createElement('div');w.className='when';
   w.textContent=last>1e12?'更新時間 '+new Date(last).toLocaleString('zh-TW',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'';
   box.appendChild(w);
@@ -423,7 +424,10 @@ function saveCur(){try{localStorage.setItem(CK,cur)}catch(e){}}
 
 const clean=(k,v)=>k==='memo'?v.slice(0,200):v.replace(/[^\d.,-]/g,'');
 DF.forEach(k=>{
-  $(k).addEventListener('input',e=>{const c=C();const base=c.days[day]&&!c.days[day].del?c.days[day]:{};c.days={...c.days,[day]:{...base,[k]:clean(k,e.target.value),updatedAt:Date.now()}};calc();persist(c)});
+  $(k).addEventListener('input',e=>{const c=C();const base=c.days[day]&&!c.days[day].del?c.days[day]:{};const v=clean(k,e.target.value),now=Date.now();c.days={...c.days,[day]:{...base,[k]:v,updatedAt:now}};
+    // 改今天的「當日銀行餘額」＝改上方的銀行餘額（兩邊保持一致）
+    if(k==='dbank'&&day===TODAY){c.top={...c.top,bal:v,updatedAt:now};$('bal').value=v}
+    calc();persist(c)});
 });
 TF.forEach(k=>{
   $(k).addEventListener('input',e=>{const c=C();const v=clean(k,e.target.value),now=Date.now();c.top={...c.top,[k]:v,updatedAt:now};
