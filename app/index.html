@@ -423,8 +423,6 @@ function saveCur(){try{localStorage.setItem(CK,cur)}catch(e){}}
 const clean=(k,v)=>k==='memo'?v.slice(0,200):v.replace(/[^\d.,-]/g,'');
 DF.forEach(k=>{
   $(k).addEventListener('input',e=>{const c=C();const base=c.days[day]&&!c.days[day].del?c.days[day]:{};const v=clean(k,e.target.value),now=Date.now();c.days={...c.days,[day]:{...base,[k]:v,updatedAt:now}};
-    // 改今天的「當日銀行餘額」＝改上方的銀行餘額（兩邊保持一致）
-    if(k==='dbank'&&day===TODAY){c.top={...c.top,bal:v,updatedAt:now};$('bal').value=v}
     calc();persist(c)});
 });
 TF.forEach(k=>{
