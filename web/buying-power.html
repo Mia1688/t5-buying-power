@@ -42,7 +42,7 @@ button.pri{background:var(--ink);color:var(--bg)}
 .cm{font-variant-numeric:normal}
 .cc .num,.cc td{font-variant-numeric:tabular-nums}
 .cc .hd{display:flex;align-items:center;gap:10px;padding:18px 18px 14px;border-bottom:1px solid var(--c-line)}
-.cc .logo{width:30px;height:30px;border-radius:8px;background:var(--c-em);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
+.cc .logo{width:30px;height:30px;flex:none;object-fit:contain}
 .cc h3{margin:0;font-size:22px;line-height:1.2;font-weight:800;color:var(--c-ink);flex:1;min-width:0;overflow-wrap:anywhere}
 .cc .when{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;color:var(--c-sub);text-align:right;flex:none;line-height:1.2}
 .cc .when b{background:var(--c-hd);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;letter-spacing:.05em}
@@ -321,6 +321,7 @@ function buyOn(c,rows,d){
 const cm=t=>String(t).replace(/,/g,'<span class="cm">,</span>');
 const amt=v=>v<0?'需補 '+fmt(-v):fmt(v);
 
+const LOGO='data:image/png;base64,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';
 function card(){
   const c=C(),box=$('cc');box.innerHTML='';
   const rowsAll=rowsOf(c);
@@ -336,7 +337,7 @@ function card(){
   const md2=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()} <span class="wd">(${'日一二三四五六'[d.getDay()]})</span>`};
   const name=c.name||'客戶';
   const esc=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-  let html=`<div class="hd"><div class="logo">${esc([...name][0])}</div><h3>${esc(name)} 可用資金</h3><div class="when">${ts?`<span class="num">${ts}</span>`:''}<b>${after?'盤後':'盤中'}</b></div></div><div class="body">`;
+  let html=`<div class="hd"><img class="logo" alt="" src="${LOGO}"><h3>${esc(name)} 可用資金</h3><div class="when">${ts?`<span class="num">${ts}</span>`:''}<b>${after?'盤後':'盤中'}</b></div></div><div class="body">`;
   const has=k=>c.top[k]!==''&&c.top[k]!=null;
   const bal=has('bal')?cm(fmt(N(c.top.bal))):'—';
   const sh=N(c.top.short);
